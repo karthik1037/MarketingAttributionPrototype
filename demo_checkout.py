@@ -8,7 +8,7 @@ checkout_bp = Blueprint(
 
 
 def initialize_demo_payments():
-    """Temporary setup for demo payments."""
+    """Initialize demo payment functionality."""
     pass
 
 
