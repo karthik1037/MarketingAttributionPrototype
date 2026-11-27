@@ -228,3 +228,39 @@ nav a {
 nav a:hover {
     color: var(--ember);
 }
+
+
+.attribution-box {
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    border-left: 4px solid #2257c9;
+    border-radius: 8px;
+    padding: 18px;
+    margin: 18px 0;
+}
+
+.attribution-label {
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: #2257c9;
+}
+
+.attribution-box h3 {
+    margin: 10px 0;
+    color: #1e3a8a;
+}
+
+.attribution-box p {
+    font-size: 14px;
+    color: #64748b;
+}
+
+.attribution-box strong {
+    color: #15803d;
+    background: #dcfce7;
+    padding: 6px 12px;
+    border-radius: 5px;
+    display: inline-block;
+}

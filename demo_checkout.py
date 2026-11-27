@@ -1,17 +1,39 @@
 
-from flask import Blueprint, render_template
+from flask import Blueprint, render_template, session
 
 checkout_bp = Blueprint(
     "demo_checkout",
     __name__
 )
 
+MARKETING_CHANNELS = {
+    "paid_social": "Paid Social",
+    "influencer": "Influencer Marketing",
+    "word_of_mouth": "Word of Mouth",
+    "farmers_market": "Farmers Markets / Pop-ups"
+}
+
 
 def initialize_demo_payments():
-    """Initialize demo payment functionality."""
+    """Initialize payment functionality."""
     pass
 
 
 @checkout_bp.route("/payment", methods=["GET"])
 def payment_page():
-    return render_template("payment.html")
+
+    marketing_source = session.get("marketing_source", "")
+
+    promo_code = session.get("promo_code", "")
+
+    channel_name = MARKETING_CHANNELS.get(
+        marketing_source,
+        "Direct Visit"
+    )
+
+    return render_template(
+        "payment.html",
+        marketing_source=marketing_source,
+        channel_name=channel_name,
+        promo_code=promo_code
+    )

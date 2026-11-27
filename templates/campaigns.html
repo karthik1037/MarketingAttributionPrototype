@@ -1,0 +1,104 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1">
+
+    <title>Marketing Campaigns | Bonfire Pepper Co.</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f8f4ee;
+            margin: 0;
+            color: #241810;
+        }
+
+        header {
+            background: #241810;
+            color: white;
+            text-align: center;
+            padding: 35px;
+        }
+
+        .campaigns {
+            max-width: 950px;
+            margin: 40px auto;
+            padding: 20px;
+            display: grid;
+            grid-template-columns:
+                repeat(auto-fit, minmax(280px, 1fr));
+            gap: 24px;
+        }
+
+        .card {
+            background: white;
+            border: 1px solid #e7ddd3;
+            border-radius: 16px;
+            padding: 28px;
+        }
+
+        .coupon {
+            background: #ffedc2;
+            padding: 12px;
+            border-radius: 8px;
+            font-weight: bold;
+            display: inline-block;
+        }
+
+        .launch {
+            display: block;
+            background: #d84315;
+            color: white;
+            padding: 14px;
+            border-radius: 8px;
+            text-align: center;
+            text-decoration: none;
+            margin-top: 24px;
+            font-weight: bold;
+        }
+
+        .launch:hover {
+            background: #b93410;
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h1>Bonfire Pepper Co.</h1>
+    <p>Marketing Attribution Campaign Portal</p>
+</header>
+
+<div class="campaigns">
+
+    {% for source, channel in channels.items() %}
+
+    <div class="card">
+
+        <h2>{{ channel }}</h2>
+
+        <p>{{ promotions[source]["message"] }}</p>
+
+        <h3>{{ promotions[source]["description"] }}</h3>
+
+        <div class="coupon">
+            {{ promotions[source]["code"] }}
+        </div>
+
+        <a class="launch"
+           href="{{ url_for('home', utm_source=source) }}">
+            Launch Campaign →
+        </a>
+
+    </div>
+
+    {% endfor %}
+
+</div>
+
+</body>
+</html>

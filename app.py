@@ -14,7 +14,7 @@ from flask import (
 
 from attribution import calculate_attribution
 from excel_export import export_workbook
-from google_sheets import sync_touchpoints
+from google_sheets import sync_touchpoints, sync_orders
 
 from database import (
     initialize_database,
@@ -38,10 +38,7 @@ app.secret_key = os.environ.get(
     "temporary-development-secret"
 )
 
-# Initialize database once
-initialize_database()
-initialize_orders()
-add_survey_column()
+
 
 # Initialize payment system once
 initialize_demo_payments()
@@ -92,7 +89,12 @@ def home():
     if "visitor_id" not in session:
         session["visitor_id"] = str(uuid.uuid4())
 
-    source = request.args.get("utm_source", "").lower()
+    source = request.args.get("utm_source", "").strip().lower()
+
+    # Remember the latest valid marketing channel
+    if source in CHANNELS:
+        session["marketing_source"] = source
+        session["promo_code"] = PROMOTIONS[source]["code"]
 
     channel = CHANNELS.get(source)
     promotion = PROMOTIONS.get(source)
@@ -128,11 +130,40 @@ PRODUCT_PRICES = {
     "Garlic Jalapeño": 1199,
     "Chipotle Honey": 1199,
     "3-Pack Sampler": 2999
+
+    
 }
+
+
+DISCOUNT_CODES = {
+    "SOCIAL10": {
+        "type": "percentage",
+        "value": 10,
+        "channel": "paid_social"
+    },
+    "CHELLE10": {
+        "type": "percentage",
+        "value": 10,
+        "channel": "influencer"
+    },
+    "FRIEND": {
+        "type": "percentage",
+        "value": 10,
+        "channel": "word_of_mouth"
+    },
+    "MARKET5": {
+        "type": "fixed",
+        "value": 500,
+        "channel": "farmers_market"
+    }
+}
+
+
 
 
 @app.route("/checkout", methods=["POST"])
 def checkout():
+
     visitor_id = session.get("visitor_id")
 
     if not visitor_id:
@@ -140,11 +171,29 @@ def checkout():
             "error": "Visit homepage before checkout."
         }), 400
 
-    data = request.get_json(silent=True) or {}
+    data = request.get_json(silent=True)
+
+    if not isinstance(data, dict):
+        return jsonify({
+            "error": "Invalid checkout request."
+        }), 400
+
     items = data.get("items")
 
-    # Get survey answer
     survey_source = data.get("survey_source")
+
+    promo_code = data.get("promo_code", "")
+
+    if not isinstance(promo_code, str):
+        return jsonify({
+            "error": "Invalid discount code."
+        }), 400
+
+    promo_code = promo_code.strip().upper()
+
+    marketing_source = session.get(
+        "marketing_source", ""
+    )
 
     ALLOWED_SURVEY_SOURCES = {
         "An Instagram or Facebook ad",
@@ -155,10 +204,13 @@ def checkout():
         "Other"
     }
 
-    if survey_source not in ALLOWED_SURVEY_SOURCES:
+    if (
+        not isinstance(survey_source, str)
+        or survey_source not in ALLOWED_SURVEY_SOURCES
+    ):
         survey_source = None
 
-    # Validate cart
+    # Validate shopping cart
     if not isinstance(items, list) or not items:
         return jsonify({
             "error": "Cart is empty."
@@ -169,10 +221,11 @@ def checkout():
             "error": "Too many items."
         }), 400
 
-    # Calculate total
-    total_cents = 0
+    # Calculate subtotal using server-side prices
+    subtotal_cents = 0
 
     for item in items:
+
         if not isinstance(item, dict):
             return jsonify({
                 "error": "Invalid cart item."
@@ -180,30 +233,109 @@ def checkout():
 
         product_name = item.get("name")
 
-        if product_name not in PRODUCT_PRICES:
+        if (
+            not isinstance(product_name, str)
+            or product_name not in PRODUCT_PRICES
+        ):
             return jsonify({
                 "error": "Unknown product."
             }), 400
 
-        total_cents += PRODUCT_PRICES[product_name]
+        subtotal_cents += PRODUCT_PRICES[product_name]
+
+    # Validate and calculate discount
+    discount_cents = 0
+
+    if promo_code:
+
+        promotion = DISCOUNT_CODES.get(promo_code)
+
+        if not promotion:
+            return jsonify({
+                "error": "Invalid discount code."
+            }), 400
+
+        if promotion["type"] == "percentage":
+
+            discount_cents = (
+                subtotal_cents * promotion["value"] + 50
+            ) // 100
+
+        elif promotion["type"] == "fixed":
+
+            discount_cents = min(
+                subtotal_cents,
+                promotion["value"]
+            )
+
+    # Calculate final order total
+    total_cents = max(
+        0,
+        subtotal_cents - discount_cents
+    )
 
     total_amount = total_cents / 100
 
-    # Save order and survey answer
+    # Save discounted order for attribution
+    
+    # Validate payment method
+    payment_method = data.get("payment_method", "card")
+
+    if payment_method not in ("card", "paypal"):
+        return jsonify({
+            "error": "Invalid payment method."
+        }), 400
+
+    # Save complete order details
     order_id = save_order(
-        visitor_id,
-        total_amount,
-        survey_source
+        visitor_id=visitor_id,
+        total_amount=total_amount,
+        survey_source=survey_source,
+        marketing_source=marketing_source or "direct",
+        promo_code=promo_code or None,
+        subtotal=subtotal_cents / 100,
+        discount_amount=discount_cents / 100,
+        payment_method=payment_method,
+        payment_status="simulated"
     )
 
+        # Automatically sync completed orders to Google Sheets
+    try:
+        synced_orders = sync_orders()
+
+        app.logger.info(
+            "Google Sheets: %s new orders synced",
+            synced_orders
+        )
+
+    except Exception:
+        app.logger.exception(
+            "Google Sheets order sync failed. "
+            "Order remains saved in SQLite."
+        )
+
+    # Return order confirmation
     return jsonify({
         "success": True,
         "order_id": order_id,
+        "marketing_source": marketing_source,
+        "promo_code": promo_code,
+        "subtotal": subtotal_cents / 100,
+        "discount": discount_cents / 100,
         "total": total_amount,
-        "message": "Demo order saved successfully."
+        "message": "Order placed successfully."
     })
 
-    
+
+@app.route("/campaigns")
+def campaigns():
+    return render_template(
+        "campaigns.html",
+        channels=CHANNELS,
+        promotions=PROMOTIONS
+    )
+
+
 
 @app.route("/api/attribution")
 def attribution_api():

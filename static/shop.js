@@ -114,59 +114,36 @@ document.addEventListener("DOMContentLoaded", () => {
         });
 
     // Demo checkout only
+    
+    // Navigate to the payment page with the selected cart
     document.getElementById("checkout-btn")
-    .addEventListener("click", async () => {
-
-        if (cart.length === 0) {
-            alert("Your cart is empty.");
-            return;
-        }
-
-        const checkoutButton =
-            document.getElementById("checkout-btn");
-
-        checkoutButton.disabled = true;
-
-        try {
-            const response = await fetch("/checkout", {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify({
-                    items: cart.map(item => ({
-                        name: item.name
-                    })),
-                    survey_source:
-                        document.querySelector(".opt.on")
-                            ?.textContent.trim() || null
-                })
-            });
-
-            const result = await response.json();
-
-            if (!response.ok) {
-                throw new Error(
-                    result.error || "Checkout failed."
-                );
+        .addEventListener("click", () => {
+            if (cart.length === 0) {
+                alert("Your cart is empty.");
+                return;
             }
 
-            alert(
-                `Order #${result.order_id} saved!\n` +
-                `Total: $${result.total.toFixed(2)}\n` +
-                `This was a simulated purchase.`
+            sessionStorage.setItem(
+                "bonfire_checkout_cart",
+                JSON.stringify(
+                    cart.map(item => ({
+                        name: item.name
+                    }))
+                )
             );
 
-            cart = [];
-            updateCart();
-            panel.hidden = true;
+            const surveySource =
+                document.querySelector(".opt.on")
+                    ?.textContent.trim() || "";
 
-        } catch (error) {
-            alert(error.message);
-        } finally {
-            checkoutButton.disabled = false;
-        }
-    });
+            sessionStorage.setItem(
+                "bonfire_survey_source",
+                surveySource
+            );
+
+            window.location.href = "/payment";
+        });
+
 
     // Allow customer to select survey answer
     document.querySelectorAll(".opt").forEach(option => {

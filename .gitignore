@@ -23,3 +23,7 @@ exports/
 
 # Mac files
 .DS_Store
+
+.env
+credentials.json
+bonfire-marketing-attribution-*.json

@@ -3,15 +3,256 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Bonfire Pepper Co. - Checkout</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Checkout | Marketing Attribution Prototype</title>
+
+    <style>
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            background: #f4f7fc;
+            font-family: Arial, sans-serif;
+            color: #243047;
+        }
+
+        header {
+            background: #2257c9;
+            color: white;
+            text-align: center;
+            padding: 28px 16px;
+        }
+
+        header h1 { margin: 0 0 10px; }
+
+        .steps { opacity: .9; }
+
+        main {
+            max-width: 1150px;
+            margin: 35px auto;
+            padding: 0 18px;
+            display: grid;
+            grid-template-columns: 1.4fr 1fr;
+            gap: 24px;
+        }
+
+        .card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 18px #172b4d12;
+        }
+
+        h2 { margin-top: 0; }
+        h3 { margin-top: 28px; }
+
+        label {
+            display: block;
+            margin: 15px 0 6px;
+            font-weight: 600;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 7px;
+            font-size: 15px;
+        }
+
+        .two {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+        }
+
+        .payment-choice {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 15px 0;
+        }
+
+        .payment-choice input { width: auto; }
+
+        .summary-row {
+            display: flex;
+            justify-content: space-between;
+            margin: 17px 0;
+        }
+
+        .coupon {
+            display: flex;
+            gap: 8px;
+        }
+
+        .coupon button, .pay-button {
+            background: #2257c9;
+            border: 0;
+            border-radius: 7px;
+            padding: 12px 18px;
+            color: white;
+            cursor: pointer;
+        }
+
+        .pay-button {
+            width: 100%;
+            margin-top: 22px;
+            font-size: 17px;
+        }
+
+        .total {
+            border-top: 1px solid #ddd;
+            padding-top: 16px;
+            font-size: 21px;
+            font-weight: bold;
+        }
+
+        #payment-message {
+            margin-top: 15px;
+            font-weight: 600;
+        }
+
+        @media (max-width: 800px) {
+            main { grid-template-columns: 1fr; }
+        }
+    </style>
 </head>
+
 <body>
-    <h1>🌶 Bonfire Pepper Co.</h1>
-    <h2>Demo Payment Checkout</h2>
+    <header>
+        <h1>Spend and Pray</h1>
+            <p>Marketing Attribution Platform | Secure Checkout</p>
+            <div class="steps">
+                Shopping Cart → Payment → Confirmation
+            </div>
+    </header>
 
-    <p>Welcome to the payment page!</p>
-    <p>Discount codes and order processing will be added next.</p>
+    <main>
+        <section class="card">
+            <h2>Customer Details</h2>
 
-    <a href="/">Continue Shopping</a>
+            <form id="payment-form">
+                <label for="full-name">Full Name</label>
+                <input id="full-name" required autocomplete="name">
+
+                <div class="two">
+                    <div>
+                        <label for="email">Email Address</label>
+                        <input id="email" type="email" required autocomplete="email">
+                    </div>
+                    <div>
+                        <label for="phone">Phone Number</label>
+                        <input id="phone" type="tel" required autocomplete="tel">
+                    </div>
+                </div>
+
+                <h3>Billing Address</h3>
+
+                <label for="address">Street Address</label>
+                <input id="address" required autocomplete="street-address">
+
+                <div class="two">
+                    <div>
+                        <label for="city">City</label>
+                        <input id="city" required autocomplete="address-level2">
+                    </div>
+                    <div>
+                        <label for="state">State</label>
+                        <input id="state" required autocomplete="address-level1">
+                    </div>
+                </div>
+
+                <label for="zip">ZIP Code</label>
+                <input id="zip" required autocomplete="postal-code">
+
+                <h3>Payment Method</h3>
+
+                <div class="payment-choice">
+                    <input type="radio" name="method" value="card" checked>
+                    <span>Credit / Debit Card (Demo)</span>
+                </div>
+
+                <div class="payment-choice">
+                    <input type="radio" name="method" value="paypal">
+                    <span>PayPal (Demo)</span>
+                </div>
+
+                <p>
+                    This is a simulated checkout. No real card
+                    information or payments are collected.
+                </p>
+
+                <button class="pay-button" type="submit">
+                    Place Demo Order
+                </button>
+
+                <p id="payment-message" role="status"></p>
+            </form>
+        </section>
+
+        <aside class="card">
+            <h2>Order Summary</h2>
+
+            <div class="attribution-box">
+                <span class="attribution-label">
+                        Marketing Attribution
+                </span>
+
+                <h3>{{ channel_name }}</h3>
+
+                    {% if promo_code %}
+                <p>Marketing promotion available</p>
+                <strong>{{ promo_code }}</strong>
+                    {% else %}
+                <p>No marketing promotion detected.</p>
+                    {% endif %}
+            </div>
+
+            <div id="order-items"></div>
+
+            <h3>Discount Code</h3>
+
+            <div class="coupon">
+                <input id="coupon-code"
+                    placeholder="Enter coupon code"
+                    aria-label="Coupon code"
+                    value="{{ promo_code }}"
+                    data-auto-code="{{ promo_code }}">
+                <button id="apply-coupon" type="button">
+                    Apply
+                </button>
+            </div>
+
+            <p id="coupon-message" role="status"></p>
+
+            <div class="summary-row">
+                <span>Subtotal</span>
+                <span id="subtotal">$0.00</span>
+            </div>
+
+            <div class="summary-row">
+                <span>Discount</span>
+                <span id="discount">$0.00</span>
+            </div>
+
+            <div class="summary-row">
+                <span>Tax</span>
+                <span>Calculated at checkout</span>
+            </div>
+
+            <div class="summary-row total">
+                <span>Total before tax</span>
+                <span id="total">$0.00</span>
+            </div>
+
+            <p>
+                <a href="/">← Continue Shopping</a>
+            </p>
+        </aside>
+    </main>
+
+    <script src="{{ url_for('static', filename='payment.js') }}"></script>
+
 </body>
 </html>
