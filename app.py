@@ -1,7 +1,9 @@
 
 import os
 import uuid
-
+from admin_auth import admin_bp, admin_required
+from database import get_connection
+from database import add_customer_columns
 from dotenv import load_dotenv
 from flask import (
     Flask,
@@ -9,7 +11,9 @@ from flask import (
     request,
     session,
     jsonify,
-    send_file
+    send_file,
+    redirect,
+    url_for
 )
 
 from attribution import calculate_attribution
@@ -20,6 +24,7 @@ from database import (
     initialize_database,
     initialize_orders,
     add_survey_column,
+    add_customer_columns,
     save_visit,
     save_order
 )
@@ -47,6 +52,16 @@ initialize_demo_payments()
 # Register payment routes once
 app.register_blueprint(checkout_bp)
 
+app.register_blueprint(admin_bp)
+
+app.config.update(
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE="Lax",
+    SESSION_COOKIE_SECURE=os.environ.get(
+        "PRODUCTION"
+    ) == "true"
+)
+
 
 CHANNELS = {
     "paid_social": "Paid Social",
@@ -61,7 +76,7 @@ PROMOTIONS = {
         "description": "10% off your first order"
     },
     "influencer": {
-        "message": "Welcome, friend of @chilichelle!",
+        "message": "Enjoy your exclusive creator offer!",
         "code": "CHELLE10",
         "description": "10% off your first order"
     },
@@ -71,7 +86,7 @@ PROMOTIONS = {
         "description": "$5 off your order"
     },
     "word_of_mouth": {
-        "message": "A friend recommended Bonfire Pepper Co.!",
+        "message": "Enjoy your exclusive friends and family offer!",
         "code": "FRIEND",
         "description": "10% off your first order"
     }
@@ -82,39 +97,50 @@ initialize_orders()
 
 add_survey_column()
 
+add_customer_columns()
+
+
 
 
 @app.route("/")
 def home():
+
+    source = request.args.get(
+        "utm_source", ""
+    ).strip().lower()
+
+    # Direct visitors go to campaign selection
+    if source not in CHANNELS:
+        return redirect(url_for("campaigns"))
+
+    # Maintain customer identity
     if "visitor_id" not in session:
         session["visitor_id"] = str(uuid.uuid4())
 
-    source = request.args.get("utm_source", "").strip().lower()
+    # Remember selected marketing campaign
+    session["marketing_source"] = source
+    session["promo_code"] = PROMOTIONS[source]["code"]
 
-    # Remember the latest valid marketing channel
-    if source in CHANNELS:
-        session["marketing_source"] = source
-        session["promo_code"] = PROMOTIONS[source]["code"]
-
-    channel = CHANNELS.get(source)
-    promotion = PROMOTIONS.get(source)
+    channel = CHANNELS[source]
+    promotion = PROMOTIONS[source]
 
     # Record marketing touchpoint
-    if channel:
-        save_visit(session["visitor_id"], source)
+    save_visit(session["visitor_id"], source)
 
-        # Automatically sync to Google Sheets
-        try:
-            synced = sync_touchpoints()
-            app.logger.info(
-                "Google Sheets: %s new touchpoints synced",
-                synced
-            )
-        except Exception:
-            app.logger.exception(
-                "Google Sheets sync failed. "
-                "Visit remains saved in SQLite."
-            )
+    # Automatically synchronize Google Sheets
+    try:
+        synced = sync_touchpoints()
+
+        app.logger.info(
+            "Google Sheets: %s new touchpoints synced",
+            synced
+        )
+
+    except Exception:
+        app.logger.exception(
+            "Google Sheets sync failed. "
+            "Visit remains saved in SQLite."
+        )
 
     return render_template(
         "index.html",
@@ -122,6 +148,7 @@ def home():
         channels=CHANNELS,
         promotion=promotion
     )
+
 
 
 PRODUCT_PRICES = {
@@ -276,9 +303,57 @@ def checkout():
 
     total_amount = total_cents / 100
 
-    # Save discounted order for attribution
     
-    # Validate payment method
+    customer_fields = {
+        "customer_name": 150,
+        "customer_email": 254,
+        "customer_phone": 40,
+        "address_line1": 250,
+        "address_line2": 150,
+        "city": 100,
+        "state": 100,
+        "zip_code": 20,
+        "country": 100
+    }
+
+    customer_details = {}
+
+    for field, max_length in customer_fields.items():
+        value = data.get(field, "")
+
+        if not isinstance(value, str):
+            return jsonify({
+                "error": f"Invalid {field}."
+            }), 400
+
+        value = value.strip()
+
+        if field != "address_line2" and not value:
+            return jsonify({
+                "error": f"{field.replace('_', ' ').title()} is required."
+            }), 400
+
+        if len(value) > max_length:
+            return jsonify({
+                "error": f"{field} is too long."
+            }), 400
+
+        customer_details[field] = value
+
+    email = customer_details["customer_email"]
+
+    if "@" not in email or "." not in email.split("@")[-1]:
+        return jsonify({
+            "error": "Enter a valid email address."
+        }), 400
+
+    phone = customer_details["customer_phone"]
+
+    if not 7 <= sum(char.isdigit() for char in phone) <= 15:
+        return jsonify({
+            "error": "Enter a valid phone number."
+        }), 400
+
     payment_method = data.get("payment_method", "card")
 
     if payment_method not in ("card", "paypal"):
@@ -286,7 +361,7 @@ def checkout():
             "error": "Invalid payment method."
         }), 400
 
-    # Save complete order details
+    
     order_id = save_order(
         visitor_id=visitor_id,
         total_amount=total_amount,
@@ -296,10 +371,12 @@ def checkout():
         subtotal=subtotal_cents / 100,
         discount_amount=discount_cents / 100,
         payment_method=payment_method,
-        payment_status="simulated"
+        payment_status="simulated",
+        **customer_details
     )
 
-        # Automatically sync completed orders to Google Sheets
+
+
     try:
         synced_orders = sync_orders()
 
@@ -338,24 +415,126 @@ def campaigns():
 
 
 @app.route("/api/attribution")
+@admin_required
 def attribution_api():
     return jsonify(calculate_attribution())
 
+@app.route("/admin")
+def admin_portal():
+
+    if session.get("admin_authenticated"):
+        return redirect(
+            url_for("admin_dashboard")
+        )
+
+    return redirect(
+        url_for("admin_auth.login")
+    )
+
+
 
 @app.route("/admin/dashboard")
+@admin_required
 def admin_dashboard():
-    return render_template("dashboard.html")
+
+    connection = get_connection()
+
+    try:
+        visitors = connection.execute(
+            "SELECT COUNT(*) FROM visitors"
+        ).fetchone()[0]
+
+        touchpoint_count = connection.execute(
+            "SELECT COUNT(*) FROM touchpoints"
+        ).fetchone()[0]
+
+        customers = connection.execute("""
+            SELECT COUNT(DISTINCT visitor_id)
+            FROM orders
+        """).fetchone()[0]
+
+        orders = connection.execute("""
+            SELECT *
+            FROM orders
+            ORDER BY order_id DESC
+        """).fetchall()
+
+        touchpoints = connection.execute("""
+            SELECT *
+            FROM touchpoints
+            ORDER BY touchpoint_id DESC
+        """).fetchall()
+
+        coupon_rows = connection.execute("""
+            SELECT
+                promo_code,
+                COUNT(*) AS usage_count,
+                COALESCE(SUM(discount_amount), 0)
+                    AS total_discount,
+                COALESCE(SUM(total_amount), 0)
+                    AS revenue
+            FROM orders
+            WHERE promo_code IS NOT NULL
+              AND promo_code != ''
+            GROUP BY promo_code
+            ORDER BY usage_count DESC
+        """).fetchall()
+
+    finally:
+        connection.close()
+
+    conversion_rate = (
+        round(customers / visitors * 100, 2)
+        if visitors else 0
+    )
+
+    coupon_lookup = {
+        row["promo_code"]: dict(row)
+        for row in coupon_rows
+    }
+
+    coupons = []
+
+    for code, promotion in DISCOUNT_CODES.items():
+
+        row = coupon_lookup.get(code, {})
+
+        coupons.append({
+            "code": code,
+            "channel": CHANNELS[promotion["channel"]],
+            "usage_count": row.get("usage_count", 0),
+            "total_discount": row.get("total_discount", 0),
+            "revenue": row.get("revenue", 0)
+        })
+
+    return render_template(
+        "dashboard.html",
+        visitors=visitors,
+        touchpoint_count=touchpoint_count,
+        customers=customers,
+        conversion_rate=conversion_rate,
+        orders=orders,
+        touchpoints=touchpoints,
+        coupons=coupons,
+        channels=CHANNELS,
+        promotions=PROMOTIONS,
+        google_sheet_id=os.environ.get(
+            "GOOGLE_SHEET_ID", ""
+        )
+    )
 
 
-# Excel export route
+
 @app.route("/admin/export-excel")
+@admin_required
 def download_excel():
+
     excel_path = export_workbook()
 
     return send_file(
         excel_path,
         as_attachment=True,
-        download_name="Marketing_Attribution_Report.xlsx"
+        download_name="Spend_and_Pray_Business_Report.xlsx"
     )
 
 

@@ -26,8 +26,10 @@ TOUCHPOINT_HEADERS = [
     "touchpoint_id",
     "visitor_id",
     "channel",
-    "visited_at"
+    "visited_at",
+    "touchpoint_uuid"
 ]
+
 
 ORDER_HEADERS = [
     "order_id",
@@ -40,8 +42,18 @@ ORDER_HEADERS = [
     "survey_source",
     "payment_method",
     "payment_status",
-    "ordered_at"
+    "ordered_at",
+    "customer_name",
+    "customer_email",
+    "customer_phone",
+    "address_line1",
+    "address_line2",
+    "city",
+    "state",
+    "zip_code",
+    "country"
 ]
+
 
 
 # Connect to Google spreadsheet
@@ -174,44 +186,261 @@ def sync_records(
 # Synchronize marketing touchpoints
 def sync_touchpoints():
 
-    return sync_records(
-        "Touchpoints",
-        TOUCHPOINT_HEADERS,
-        """
-        SELECT
-            touchpoint_id,
-            visitor_id,
-            channel,
-            visited_at
-        FROM touchpoints
-        ORDER BY touchpoint_id
-        """
-    )
+    with SYNC_LOCK:
+
+        connection = get_connection()
+
+        try:
+            rows = connection.execute("""
+                SELECT
+                    touchpoint_id,
+                    visitor_id,
+                    channel,
+                    visited_at,
+                    touchpoint_uuid
+                FROM touchpoints
+                ORDER BY touchpoint_id
+            """).fetchall()
+
+        finally:
+            connection.close()
+
+        worksheet = get_worksheet(
+            "Touchpoints",
+            TOUCHPOINT_HEADERS
+        )
+
+        # Upgrade Google Sheets with UUID column
+        headers = [
+            value.strip().lower().replace(" ", "_")
+            for value in worksheet.row_values(1)
+        ]
+
+        if headers == TOUCHPOINT_HEADERS[:4]:
+
+            if worksheet.col_count < 5:
+                worksheet.add_cols(
+                    5 - worksheet.col_count
+                )
+
+            worksheet.update(
+                range_name="E1",
+                values=[["touchpoint_uuid"]]
+            )
+
+        elif headers != TOUCHPOINT_HEADERS:
+            raise ValueError(
+                "Unexpected Touchpoints worksheet headers."
+            )
+
+        sheet_rows = worksheet.get_all_values()
+
+        existing_uuids = set()
+        legacy_records = {}
+
+        # Read existing Google Sheets records
+        for row_number, row in enumerate(
+            sheet_rows[1:], start=2
+        ):
+
+            if len(row) < 4:
+                continue
+
+            record_uuid = (
+                row[4].strip()
+                if len(row) > 4 else ""
+            )
+
+            if record_uuid:
+                existing_uuids.add(record_uuid)
+
+            else:
+                record_key = tuple(
+                    str(value).strip()
+                    for value in row[:4]
+                )
+
+                legacy_records.setdefault(
+                    record_key, []
+                ).append(row_number)
+
+        new_rows = []
+        updates = []
+
+        for row in rows:
+
+            record_uuid = str(
+                row["touchpoint_uuid"] or ""
+            ).strip()
+
+            if not record_uuid:
+                raise ValueError(
+                    "Touchpoint UUID is missing."
+                )
+
+            if record_uuid in existing_uuids:
+                continue
+
+            record_key = tuple(
+                str(value).strip()
+                for value in list(row)[:4]
+            )
+
+            # Match historical records
+            if legacy_records.get(record_key):
+
+                row_number = legacy_records[
+                    record_key
+                ].pop(0)
+
+                updates.append({
+                    "range": f"E{row_number}",
+                    "values": [[record_uuid]]
+                })
+
+            else:
+
+                new_rows.append(list(row))
+
+            existing_uuids.add(record_uuid)
+
+        # Assign UUIDs to matching historical rows
+        if updates:
+            worksheet.batch_update(
+                updates,
+                value_input_option="RAW"
+            )
+
+        # Upload missing touchpoints
+        if new_rows:
+            worksheet.append_rows(
+                new_rows,
+                value_input_option="RAW"
+            )
+
+        return len(new_rows)
 
 
 # Synchronize completed orders
+
 def sync_orders():
 
-    return sync_records(
-        "Orders",
-        ORDER_HEADERS,
-        """
-        SELECT
-            order_id,
-            visitor_id,
-            marketing_source,
-            promo_code,
-            subtotal,
-            discount_amount,
-            total_amount,
-            survey_source,
-            payment_method,
-            payment_status,
-            ordered_at
-        FROM orders
-        ORDER BY order_id
-        """
-    )
+    with SYNC_LOCK:
+
+        connection = get_connection()
+
+        try:
+            rows = connection.execute("""
+                SELECT
+                    order_id,
+                    visitor_id,
+                    marketing_source,
+                    promo_code,
+                    subtotal,
+                    discount_amount,
+                    total_amount,
+                    survey_source,
+                    payment_method,
+                    payment_status,
+                    ordered_at,
+                    customer_name,
+                    customer_email,
+                    customer_phone,
+                    address_line1,
+                    address_line2,
+                    city,
+                    state,
+                    zip_code,
+                    country
+                FROM orders
+                ORDER BY order_id
+            """).fetchall()
+
+        finally:
+            connection.close()
+
+        spreadsheet = get_spreadsheet()
+
+        try:
+            worksheet = spreadsheet.worksheet("Orders")
+
+        except gspread.exceptions.WorksheetNotFound:
+
+            worksheet = spreadsheet.add_worksheet(
+                title="Orders",
+                rows=1000,
+                cols=len(ORDER_HEADERS)
+            )
+
+        # Expand worksheet for the new columns
+        if worksheet.col_count < len(ORDER_HEADERS):
+
+            worksheet.add_cols(
+                len(ORDER_HEADERS) - worksheet.col_count
+            )
+
+        # Check existing headers before migration
+        existing_headers = [
+            value.strip().lower().replace(" ", "_")
+            for value in worksheet.row_values(1)
+        ]
+
+        old_headers = ORDER_HEADERS[:11]
+
+        if not existing_headers:
+
+            worksheet.update(
+                range_name="A1:T1",
+                values=[ORDER_HEADERS]
+            )
+
+        elif existing_headers == old_headers:
+
+            # Add customer columns without deleting old orders
+            worksheet.update(
+                range_name="L1:T1",
+                values=[ORDER_HEADERS[11:]]
+            )
+
+        elif existing_headers != ORDER_HEADERS:
+
+            raise ValueError(
+                "Orders worksheet headers do not match."
+            )
+
+        worksheet.freeze(rows=1)
+
+        # Identify existing orders
+        existing_ids = {
+            str(value).strip()
+            for value in worksheet.col_values(1)[1:]
+            if value
+        }
+
+        new_rows = []
+
+        for row in rows:
+
+            order_id = str(row["order_id"])
+
+            if order_id not in existing_ids:
+
+                new_rows.append([
+                    "" if value is None else value
+                    for value in row
+                ])
+
+                existing_ids.add(order_id)
+
+        if new_rows:
+
+            worksheet.append_rows(
+                new_rows,
+                value_input_option="RAW"
+            )
+
+        return len(new_rows)
+
 
 
 # Manual synchronization

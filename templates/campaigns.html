@@ -2,88 +2,455 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Exclusive Offers | Spend and Pray</title>
 
-    <title>Marketing Campaigns | Bonfire Pepper Co.</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Archivo:wght@600;800;900&display=swap');
 
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            background: #f8f4ee;
-            margin: 0;
-            color: #241810;
-        }
+* {
+    box-sizing: border-box;
+}
 
-        header {
-            background: #241810;
-            color: white;
-            text-align: center;
-            padding: 35px;
-        }
+body {
+    margin: 0;
+    background: #FBF5EE;
+    color: #241810;
+    font-family: 'DM Sans', Arial, sans-serif;
+}
 
-        .campaigns {
-            max-width: 950px;
-            margin: 40px auto;
-            padding: 20px;
-            display: grid;
-            grid-template-columns:
-                repeat(auto-fit, minmax(280px, 1fr));
-            gap: 24px;
-        }
+.hero {
+    position: relative;
+    overflow: hidden;
+    background:
+        radial-gradient(circle at 80% 30%, #79351c, transparent 45%),
+        linear-gradient(135deg, #1e1410, #432418);
+    color: white;
+    padding: 85px 25px 100px;
+    text-align: center;
+}
 
-        .card {
-            background: white;
-            border: 1px solid #e7ddd3;
-            border-radius: 16px;
-            padding: 28px;
-        }
+.hero-content {
+    position: relative;
+    z-index: 2;
+}
 
-        .coupon {
-            background: #ffedc2;
-            padding: 12px;
-            border-radius: 8px;
-            font-weight: bold;
-            display: inline-block;
-        }
+.brand {
+    font-family: 'Archivo', sans-serif;
+    font-size: 16px;
+    font-weight: 900;
+    letter-spacing: 4px;
+    color: #F2B134;
+}
 
-        .launch {
-            display: block;
-            background: #d84315;
-            color: white;
-            padding: 14px;
-            border-radius: 8px;
-            text-align: center;
-            text-decoration: none;
-            margin-top: 24px;
-            font-weight: bold;
-        }
+.hero h1 {
+    font-family: 'Archivo', sans-serif;
+    font-size: clamp(42px, 7vw, 78px);
+    line-height: 1.05;
+    margin: 24px 0;
+    font-weight: 900;
+}
 
-        .launch:hover {
-            background: #b93410;
-        }
-    </style>
+.hero h1 span {
+    color: #F2B134;
+}
+
+.hero p {
+    color: #e5cbb9;
+    font-size: 17px;
+    max-width: 500px;
+    margin: auto;
+    line-height: 1.7;
+}
+
+.hero-tag {
+    display: inline-block;
+    border: 1px solid #ffffff40;
+    background: #ffffff12;
+    padding: 10px 20px;
+    border-radius: 50px;
+    font-size: 12px;
+    letter-spacing: 2px;
+    margin-top: 28px;
+}
+
+.decoration {
+    position: absolute;
+    pointer-events: none;
+    animation: floating 5s ease-in-out infinite;
+}
+
+.chili-one {
+    font-size: 100px;
+    left: 5%;
+    top: 25%;
+    transform: rotate(-25deg);
+}
+
+.chili-two {
+    font-size: 75px;
+    right: 7%;
+    bottom: 10%;
+    animation-delay: -2s;
+}
+
+.bottle-one {
+    width: 115px;
+    left: 13%;
+    bottom: -20px;
+    animation-delay: -1s;
+}
+
+.bottle-two {
+    width: 135px;
+    right: 12%;
+    top: 12%;
+    animation-delay: -3s;
+}
+
+@keyframes floating {
+    0%, 100% { translate: 0 0; }
+    50% { translate: 0 -15px; }
+}
+
+.intro {
+    text-align: center;
+    padding: 50px 20px 10px;
+}
+
+.intro span {
+    color: #D9481F;
+    font-weight: 800;
+    font-size: 12px;
+    letter-spacing: 3px;
+}
+
+.intro h2 {
+    font-family: 'Archivo', sans-serif;
+    font-size: 36px;
+    margin: 12px 0;
+}
+
+.intro p {
+    color: #78685e;
+}
+
+.campaigns {
+    max-width: 1200px;
+    margin: 20px auto 60px;
+    padding: 24px;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 22px;
+}
+
+.card {
+    position: relative;
+    overflow: hidden;
+    background: white;
+    border: 1px solid #EADBCD;
+    border-radius: 22px;
+    padding: 28px 24px;
+    display: flex;
+    flex-direction: column;
+    transition: transform .3s, box-shadow .3s;
+    animation: appear .6s ease both;
+}
+
+.card:hover {
+    transform: translateY(-10px);
+    box-shadow: 0 20px 40px #43241818;
+}
+
+.card:nth-child(2) {
+    animation-delay: .1s;
+}
+
+.card:nth-child(3) {
+    animation-delay: .2s;
+}
+
+.card:nth-child(4) {
+    animation-delay: .3s;
+}
+
+@keyframes appear {
+    from {
+        opacity: 0;
+        transform: translateY(25px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.card-icon {
+    width: 65px;
+    height: 65px;
+    border-radius: 18px;
+    display: grid;
+    place-items: center;
+    font-size: 32px;
+    background: #FFF0D5;
+    transition: transform .3s;
+}
+
+.card:hover .card-icon {
+    transform: rotate(-8deg) scale(1.1);
+}
+
+.card:nth-child(2) .card-icon {
+    background: #FDE3DA;
+}
+
+.card:nth-child(3) .card-icon {
+    background: #E4EFDF;
+}
+
+.card:nth-child(4) .card-icon {
+    background: #F7E5C8;
+}
+
+.card h2 {
+    font-family: 'Archivo', sans-serif;
+    font-size: 21px;
+    margin: 24px 0 10px;
+}
+
+.card p {
+    color: #78685e;
+    font-size: 14px;
+    line-height: 1.6;
+    min-height: 50px;
+}
+
+.offer {
+    font-size: 23px;
+    font-weight: 900;
+    color: #D9481F;
+    margin: 12px 0;
+}
+
+.coupon {
+    border: 1px dashed #D5A354;
+    background: #FFF6E5;
+    padding: 13px;
+    border-radius: 10px;
+    text-align: center;
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 2px;
+    margin: 12px 0 24px;
+}
+
+.launch {
+    display: block;
+    margin-top: auto;
+    background: #D9481F;
+    color: white;
+    padding: 15px;
+    border-radius: 12px;
+    text-align: center;
+    text-decoration: none;
+    font-weight: 700;
+    transition: background .2s, transform .2s;
+}
+
+.launch:hover {
+    background: #A92D0D;
+    transform: scale(1.03);
+}
+
+.bottom-banner {
+    max-width: 1150px;
+    margin: 0 auto 60px;
+    padding: 35px 24px;
+    background: #F2B134;
+    border-radius: 20px;
+    text-align: center;
+}
+
+.bottom-banner h2 {
+    font-family: 'Archivo', sans-serif;
+    margin: 0 0 8px;
+}
+
+.bottom-banner p {
+    margin: 0;
+}
+
+footer {
+    background: #241810;
+    color: #e5cbb9;
+    text-align: center;
+    padding: 35px 20px;
+    font-size: 13px;
+}
+
+footer strong {
+    display: block;
+    color: white;
+    font-size: 20px;
+    margin-bottom: 12px;
+}
+
+@media (max-width: 1000px) {
+    .campaigns {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .decoration {
+        opacity: .35;
+    }
+
+    .bottom-banner {
+        margin-left: 24px;
+        margin-right: 24px;
+    }
+}
+
+@media (max-width: 550px) {
+    .campaigns {
+        grid-template-columns: 1fr;
+    }
+
+    .hero {
+        padding: 65px 20px;
+    }
+
+    .hero h1 {
+        font-size: 43px;
+    }
+
+    .decoration {
+        opacity: .18;
+    }
+
+    .intro h2 {
+        font-size: 28px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation: none !important;
+        transition: none !important;
+    }
+}
+</style>
 </head>
 
 <body>
 
-<header>
-    <h1>Bonfire Pepper Co.</h1>
-    <p>Marketing Attribution Campaign Portal</p>
+<!-- Reusable sauce bottle artwork -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+        <symbol id="sauce-bottle" viewBox="0 0 110 250">
+            <rect x="42" y="0" width="26" height="22"
+                  rx="4" fill="#17110e"/>
+            <rect x="45" y="20" width="20" height="38"
+                  fill="#bd3515"/>
+            <path d="M45 58 C45 78 18 82 18 108
+                     V236 Q18 248 30 248 H80
+                     Q92 248 92 236 V108
+                     C92 82 65 78 65 58Z"
+                  fill="#D9481F"/>
+            <rect x="24" y="120" width="62" height="90"
+                  rx="6" fill="#F2B134"/>
+            <text x="55" y="143" text-anchor="middle"
+                  font-size="10" font-weight="900"
+                  fill="#241810">SPEND</text>
+            <text x="55" y="157" text-anchor="middle"
+                  font-size="8" fill="#241810">AND PRAY</text>
+            <text x="55" y="185" text-anchor="middle"
+                  font-size="23">🌶️</text>
+            <text x="55" y="200" text-anchor="middle"
+                  font-size="7" font-weight="bold"
+                  fill="#241810">HOT SAUCE</text>
+            <path d="M30 90 V230"
+                  stroke="white" stroke-width="5"
+                  opacity=".2" stroke-linecap="round"/>
+        </symbol>
+    </defs>
+</svg>
+
+<header class="hero">
+
+    <div class="decoration chili-one">🌶️</div>
+    <div class="decoration chili-two">🌶️</div>
+
+    <svg class="decoration bottle-one" viewBox="0 0 110 250"
+         aria-hidden="true">
+        <use href="#sauce-bottle"/>
+    </svg>
+
+    <svg class="decoration bottle-two" viewBox="0 0 110 250"
+         aria-hidden="true">
+        <use href="#sauce-bottle"/>
+    </svg>
+
+    <div class="hero-content">
+
+        <div class="brand">SPEND AND PRAY</div>
+
+        <h1>Big Flavor.<br><span>Bigger Heat.</span></h1>
+
+        <p>
+            Discover bold flavors and exclusive offers.
+            Find your favorite deal and turn up the heat.
+        </p>
+
+        <div class="hero-tag">
+            🌶️ BOLD FLAVOR. REAL HEAT.
+        </div>
+
+    </div>
+
 </header>
+
+<section class="intro">
+
+    <span>EXCLUSIVE OFFERS</span>
+
+    <h2>Choose Your Flavor of Savings</h2>
+
+    <p>Select an offer and start shopping.</p>
+
+</section>
 
 <div class="campaigns">
 
+    {% set icons = {
+        "paid_social": "📱",
+        "influencer": "🔥",
+        "word_of_mouth": "🤝",
+        "farmers_market": "🌶️"
+    } %}
+
+    {% set names = {
+        "paid_social": "Social Exclusive",
+        "influencer": "Creator Exclusive",
+        "word_of_mouth": "Friends & Family",
+        "farmers_market": "Market Exclusive"
+    } %}
+
     {% for source, channel in channels.items() %}
 
-    <div class="card">
+    <article class="card">
 
-        <h2>{{ channel }}</h2>
+        <div class="card-icon">
+            {{ icons.get(source, "🌶️") }}
+        </div>
+
+        <h2>{{ names.get(source, channel) }}</h2>
 
         <p>{{ promotions[source]["message"] }}</p>
 
-        <h3>{{ promotions[source]["description"] }}</h3>
+        <div class="offer">
+            {{ promotions[source]["description"] }}
+        </div>
 
         <div class="coupon">
             {{ promotions[source]["code"] }}
@@ -91,14 +458,30 @@
 
         <a class="launch"
            href="{{ url_for('home', utm_source=source) }}">
-            Launch Campaign →
+            Shop Now →
         </a>
 
-    </div>
+    </article>
 
     {% endfor %}
 
 </div>
+
+<div class="bottom-banner">
+
+    <h2>🌶️ Life Is Better With a Little Heat.</h2>
+
+    <p>Find your flavor. Turn up the heat.</p>
+
+</div>
+
+<footer>
+
+    <strong>Spend and Pray</strong>
+
+    © 2026 Spend and Pray. All rights reserved.
+
+</footer>
 
 </body>
 </html>

@@ -23,7 +23,7 @@ document.addEventListener("DOMContentLoaded", () => {
         <div id="cart-items"></div>
         <h3 id="cart-total">Total: $0.00</h3>
         <button id="checkout-btn" type="button">
-            Simulate Checkout
+            Checkout
         </button>
         <button id="close-cart" type="button">
             Close
@@ -124,7 +124,7 @@ document.addEventListener("DOMContentLoaded", () => {
             }
 
             sessionStorage.setItem(
-                "bonfire_checkout_cart",
+                "spend_and_pray_checkout_cart",
                 JSON.stringify(
                     cart.map(item => ({
                         name: item.name
@@ -137,7 +137,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     ?.textContent.trim() || "";
 
             sessionStorage.setItem(
-                "bonfire_survey_source",
+                "spend_and_pray_survey_source",
                 surveySource
             );
 

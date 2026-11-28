@@ -3,78 +3,539 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+
     <meta name="viewport"
           content="width=device-width, initial-scale=1.0">
 
-    <title>Bonfire Marketing Dashboard</title>
+    <title>Spend and Pray | Business Analytics</title>
 
     <link rel="stylesheet"
           href="{{ url_for('static', filename='dashboard.css') }}">
 
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"
             defer></script>
+
     <script src="{{ url_for('static', filename='dashboard.js') }}"
             defer></script>
 </head>
 
 <body>
+
+<div class="admin-layout">
+
+    <!-- ADMIN NAVIGATION -->
+
+    <aside class="sidebar">
+
+        <div class="brand">
+            SPEND AND PRAY
+            
+        </div>
+
+        <p class="sidebar-label">ADMIN PORTAL</p>
+
+        <nav>
+            <a href="#overview">Overview</a>
+            <a href="#attribution">Attribution</a>
+            <a href="#orders">Orders</a>
+            <a href="#touchpoints">Touchpoints</a>
+            <a href="#coupons">Coupon Performance</a>
+            <a href="#campaigns">Campaign Links</a>
+            <a href="#reports">Reports & Data</a>
+        </nav>
+
+        <form method="POST"
+              action="{{ url_for('admin_auth.logout') }}">
+
+            <input type="hidden"
+                   name="csrf_token"
+                   value="{{ session.get('admin_csrf') }}">
+
+            <button class="logout-button" type="submit">
+                Logout
+            </button>
+
+        </form>
+
+    </aside>
+
+
     <main class="dashboard">
-        <header>
-            <h1>Bonfire Pepper Co.</h1>
-            <p>Marketing Attribution Dashboard</p>
+
+        <!-- HEADER -->
+
+        <header class="dashboard-header">
+
+            <div>
+                <p class="eyebrow">BUSINESS ANALYTICS</p>
+                <h1>Spend and Pray</h1>
+                <p>Business Dashboard</p>
+            </div>
+
+            <a class="button primary"
+               href="{{ url_for('download_excel') }}">
+                Download Excel
+            </a>
+
         </header>
+
+        <div class="notice">
+            Payments are simulated. No real charges are processed.
+        </div>
 
         <div id="error-message" role="alert"></div>
 
-        <section class="metrics">
-            <article class="metric">
-                <h3>Total Revenue</h3>
-                <p id="total-revenue">—</p>
-            </article>
 
-            <article class="metric">
-                <h3>Total Orders</h3>
-                <p id="total-orders">—</p>
-            </article>
+        <!-- OVERVIEW -->
 
-            <article class="metric">
-                <h3>Attributed Orders</h3>
-                <p id="attributed-orders">—</p>
-            </article>
+        <section id="overview">
 
-            <article class="metric">
-                <h3>Unattributed Revenue</h3>
-                <p id="unattributed-revenue">—</p>
-            </article>
-        </section>
+            <h2 class="section-title">Performance Overview</h2>
 
-        <section class="chart-card">
-            <h2>Attribution Model Comparison</h2>
-            <p>
-                Revenue credited to each marketing channel
-                under three attribution models.
-            </p>
-            <div class="chart-container">
-                <canvas id="attribution-chart"></canvas>
+            <div class="metrics">
+
+                <article class="metric">
+                    <h3>Total Revenue</h3>
+                    <p id="total-revenue">—</p>
+                </article>
+
+                <article class="metric">
+                    <h3>Total Orders</h3>
+                    <p id="total-orders">—</p>
+                </article>
+
+                <article class="metric">
+                    <h3>Recorded Visitors</h3>
+                    <p>{{ visitors }}</p>
+                </article>
+
+                <article class="metric">
+                    <h3>Total Touchpoints</h3>
+                    <p>{{ touchpoint_count }}</p>
+                </article>
+
+                <article class="metric">
+                    <h3>Purchasing Visitors</h3>
+                    <p>{{ customers }}</p>
+                </article>
+
+                <article class="metric">
+                    <h3>Recorded Visitor Conversion</h3>
+                    <p>{{ conversion_rate }}%</p>
+                </article>
+
+                <article class="metric">
+                    <h3>Attributed Orders</h3>
+                    <p id="attributed-orders">—</p>
+                </article>
+
+                <article class="metric">
+                    <h3>Unattributed Revenue</h3>
+                    <p id="unattributed-revenue">—</p>
+                </article>
+
             </div>
+
         </section>
 
-        <section class="chart-card">
-            <h2>Revenue Attribution Details</h2>
-            <div class="table-scroll">
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Channel</th>
-                            <th>First-Touch</th>
-                            <th>Last-Touch</th>
-                            <th>Linear</th>
-                        </tr>
-                    </thead>
-                    <tbody id="attribution-table"></tbody>
-                </table>
+
+        <!-- ATTRIBUTION -->
+
+        <section id="attribution">
+
+            <h2 class="section-title">Marketing Attribution</h2>
+
+            <div class="chart-card">
+
+                <h2>Attribution Model Comparison</h2>
+
+                <p>
+                    Compare first-touch, last-touch and
+                    linear revenue attribution.
+                </p>
+
+                <div class="chart-container">
+                    <canvas id="attribution-chart"></canvas>
+                </div>
+
             </div>
+
+            <div class="chart-card">
+
+                <h2>Revenue Attribution Details</h2>
+
+                <div class="table-scroll">
+
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Channel</th>
+                                <th>First-Touch</th>
+                                <th>Last-Touch</th>
+                                <th>Linear</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="attribution-table"></tbody>
+                    </table>
+
+                </div>
+
+            </div>
+
         </section>
+
+
+        <!-- ORDERS -->
+
+        <section id="orders">
+
+            <h2 class="section-title">Order History</h2>
+
+            <div class="chart-card">
+
+                <div class="table-scroll">
+
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Order ID</th>
+                                <th>Visitor ID</th>
+                                <th>Marketing Source</th>
+                                <th>Coupon</th>
+                                <th>Subtotal</th>
+                                <th>Discount</th>
+                                <th>Total</th>
+                                <th>Survey Source</th>
+                                <th>Payment</th>
+                                <th>Status</th>
+                                <th>Date (UTC)</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+
+                        {% for order in orders %}
+
+                            <tr>
+
+                                <td>#{{ order.order_id }}</td>
+
+                                <td title="{{ order.visitor_id }}">
+                                    {{ order.visitor_id[:8] }}...
+                                </td>
+
+                                <td>
+                                    {{ channels.get(
+                                        order.marketing_source,
+                                        order.marketing_source
+                                        or 'Unknown'
+                                    ) }}
+                                </td>
+
+                                <td>{{ order.promo_code or '—' }}</td>
+
+                                <td>
+                                    {% if order.subtotal is not none %}
+                                    ${{ "%.2f"|format(order.subtotal) }}
+                                    {% else %}—{% endif %}
+                                </td>
+
+                                <td>
+                                    {% if order.discount_amount is not none %}
+                                    ${{ "%.2f"|format(order.discount_amount) }}
+                                    {% else %}—{% endif %}
+                                </td>
+
+                                <td>
+                                    ${{ "%.2f"|format(order.total_amount) }}
+                                </td>
+
+                                <td>{{ order.survey_source or '—' }}</td>
+
+                                <td>{{ order.payment_method or '—' }}</td>
+
+                                <td>
+                                    <span class="status">
+                                        {{ order.payment_status or 'Unknown' }}
+                                    </span>
+                                </td>
+
+                                <td>{{ order.ordered_at }}</td>
+
+                            </tr>
+
+                        {% else %}
+
+                            <tr>
+                                <td colspan="11">No orders recorded.</td>
+                            </tr>
+
+                        {% endfor %}
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- TOUCHPOINTS -->
+
+        <section id="touchpoints">
+
+            <h2 class="section-title">Customer Touchpoints</h2>
+
+            <div class="chart-card">
+
+                <div class="table-scroll">
+
+                    <table>
+
+                        <thead>
+                            <tr>
+                                <th>Touchpoint ID</th>
+                                <th>Visitor ID</th>
+                                <th>Marketing Channel</th>
+                                <th>Visited At (UTC)</th>
+                                <th>Touchpoint UUID</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+
+                        {% for touchpoint in touchpoints %}
+
+                            <tr>
+
+                                <td>{{ touchpoint.touchpoint_id }}</td>
+
+                                <td>{{ touchpoint.visitor_id }}</td>
+
+                                <td>
+                                    {{ channels.get(
+                                        touchpoint.channel,
+                                        touchpoint.channel
+                                    ) }}
+                                </td>
+
+                                <td>{{ touchpoint.visited_at }}</td>
+
+                                <td>{{ touchpoint.touchpoint_uuid }}</td>
+
+                            </tr>
+
+                        {% else %}
+
+                            <tr>
+                                <td colspan="5">No touchpoints recorded.</td>
+                            </tr>
+
+                        {% endfor %}
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- COUPONS -->
+
+        <section id="coupons">
+
+            <h2 class="section-title">Coupon Performance</h2>
+
+            <div class="chart-card">
+
+                <div class="table-scroll">
+
+                    <table>
+
+                        <thead>
+                            <tr>
+                                <th>Coupon Code</th>
+                                <th>Marketing Channel</th>
+                                <th>Times Used</th>
+                                <th>Recorded Discounts</th>
+                                <th>Associated Revenue</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+
+                        {% for coupon in coupons %}
+
+                            <tr>
+
+                                <td>
+                                    <span class="coupon-code">
+                                        {{ coupon.code }}
+                                    </span>
+                                </td>
+
+                                <td>{{ coupon.channel }}</td>
+
+                                <td>{{ coupon.usage_count }}</td>
+
+                                <td>
+                                    ${{ "%.2f"|format(coupon.total_discount) }}
+                                </td>
+
+                                <td>
+                                    ${{ "%.2f"|format(coupon.revenue) }}
+                                </td>
+
+                            </tr>
+
+                        {% endfor %}
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- CAMPAIGN LINKS -->
+
+        <section id="campaigns">
+
+            <h2 class="section-title">Marketing Campaign Links</h2>
+
+            <div class="campaign-grid">
+
+                {% for source, channel in channels.items() %}
+
+                <article class="chart-card">
+
+                    <h3>{{ channel }}</h3>
+
+                    <p>{{ promotions[source]["description"] }}</p>
+
+                    <span class="coupon-code">
+                        {{ promotions[source]["code"] }}
+                    </span>
+
+                    <input class="campaign-url"
+                           type="text"
+                           readonly
+                           aria-label="{{ channel }} campaign URL"
+                           value="{{ url_for(
+                               'home',
+                               utm_source=source,
+                               _external=True
+                           ) }}"
+                           onclick="this.select()">
+
+                    <a class="button primary"
+                       href="{{ url_for('home', utm_source=source) }}"
+                       target="_blank"
+                       rel="noopener noreferrer">
+                        Open Campaign
+                    </a>
+
+                </article>
+
+                {% endfor %}
+
+            </div>
+
+        </section>
+
+
+        <!-- REPORTS -->
+
+        <section id="reports">
+
+            <h2 class="section-title">Reports & Data</h2>
+
+            <div class="campaign-grid">
+
+                <article class="chart-card">
+
+                    <h3>Excel Analytics Report</h3>
+
+                    <p>
+                        Download the complete workbook with
+                        executive summary, visitors, touchpoints,
+                        orders, attribution and coupon analytics.
+                    </p>
+
+                    <a class="button green"
+                       href="{{ url_for('download_excel') }}">
+                        Download Excel Report
+                    </a>
+
+                </article>
+
+                <article class="chart-card">
+
+                    <h3>Live Google Sheets</h3>
+
+                    <p>
+                        Access synchronized marketing
+                        touchpoints and order records.
+                    </p>
+
+                    {% if google_sheet_id %}
+
+                    <a class="button green"
+                       href="https://docs.google.com/spreadsheets/d/{{ google_sheet_id }}/edit"
+                       target="_blank"
+                       rel="noopener noreferrer">
+                        Open Google Sheets
+                    </a>
+
+                    {% else %}
+
+                    <p>Google Sheets is not configured.</p>
+
+                    {% endif %}
+
+                </article>
+
+                <article class="chart-card">
+
+                    <h3>Customer Portal</h3>
+
+                    <p>
+                        Open the main campaign selection
+                        page for customers.
+                    </p>
+
+                    <a class="button primary"
+                       href="{{ url_for('campaigns') }}"
+                       target="_blank"
+                       rel="noopener noreferrer">
+                        Open Customer Portal
+                    </a>
+
+                </article>
+
+            </div>
+
+        </section>
+
+        <footer>
+            Spend and Pray | Business Dashboard
+        </footer>
+
     </main>
+
+</div>
+
 </body>
 </html>

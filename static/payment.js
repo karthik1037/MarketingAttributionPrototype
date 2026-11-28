@@ -40,7 +40,7 @@ document.addEventListener("DOMContentLoaded", () => {
     try {
         const savedCart = JSON.parse(
             sessionStorage.getItem(
-                "bonfire_checkout_cart"
+                "spend_and_pray_checkout_cart"
             ) || "[]"
         );
 
@@ -278,23 +278,53 @@ document.addEventListener("DOMContentLoaded", () => {
                     "Content-Type": "application/json"
                 },
 
-                body: JSON.stringify({
+                
+body: JSON.stringify({
 
-                    items: cart.map(item => ({
-                        name: item.name
-                    })),
+    items: cart.map(item => ({
+        name: item.name
+    })),
 
-                        promo_code: appliedCoupon,
-                        payment_method: document.querySelector(
-                            'input[name="method"]:checked'
-                        )?.value || "card",
+    customer_name:
+        document.getElementById("full-name").value.trim(),
 
-                    survey_source:
-                        sessionStorage.getItem(
-                            "bonfire_survey_source"
-                        ) || null
+    customer_email:
+        document.getElementById("email").value.trim(),
 
-                })
+    customer_phone:
+        document.getElementById("phone").value.trim(),
+
+    address_line1:
+        document.getElementById("address").value.trim(),
+
+    address_line2:
+        document.getElementById("address-line2").value.trim(),
+
+    city:
+        document.getElementById("city").value.trim(),
+
+    state:
+        document.getElementById("state").value.trim(),
+
+    zip_code:
+        document.getElementById("zip").value.trim(),
+
+    country:
+        document.getElementById("country").value,
+
+    promo_code: appliedCoupon,
+
+    payment_method: document.querySelector(
+        'input[name="method"]:checked'
+    )?.value || "card",
+
+    survey_source:
+        sessionStorage.getItem(
+            "spend_and_pray_survey_source"
+        ) || null
+
+})
+
             });
 
             const result = await response.json();
@@ -309,11 +339,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
             // Remove completed cart
             sessionStorage.removeItem(
-                "bonfire_checkout_cart"
+                "spend_and_pray_checkout_cart"
             );
 
             sessionStorage.removeItem(
-                "bonfire_survey_source"
+                "spend_and_pray_survey_source"
             );
 
             cart = [];

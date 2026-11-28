@@ -108,7 +108,7 @@ def calculate_attribution():
 if __name__ == "__main__":
     report = calculate_attribution()
 
-    print("\nBONFIRE PEPPER CO. — ATTRIBUTION REPORT")
+    print("\nSPEND AND PRAY — BUSINESS ANALYTICS REPORT")
     print("-" * 75)
 
     print(

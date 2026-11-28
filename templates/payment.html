@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Checkout | Marketing Attribution Prototype</title>
+    <title>Checkout | Spend and Pray</title>
 
     <style>
         * { box-sizing: border-box; }
@@ -17,7 +17,7 @@
         }
 
         header {
-            background: #2257c9;
+            background: #D9481F;
             color: white;
             text-align: center;
             padding: 28px 16px;
@@ -87,7 +87,7 @@
         }
 
         .coupon button, .pay-button {
-            background: #2257c9;
+            background: #D9481F;
             border: 0;
             border-radius: 7px;
             padding: 12px 18px;
@@ -117,12 +117,390 @@
             main { grid-template-columns: 1fr; }
         }
     </style>
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Archivo:wght@600;800;900&display=swap');
+
+body {
+    font-family: 'DM Sans', Arial, sans-serif !important;
+    background:
+        radial-gradient(circle at 5% 30%, #f2b13422, transparent 30%),
+        radial-gradient(circle at 95% 70%, #d9481f15, transparent 35%),
+        #FBF5EE !important;
+    color: #241810;
+}
+
+.checkout-hero {
+    position: relative;
+    overflow: hidden;
+    background:
+        radial-gradient(circle at 80% 30%, #79351c, transparent 50%),
+        linear-gradient(135deg, #1e1410, #432418);
+    padding: 45px 25px;
+    text-align: center;
+    color: white;
+    margin-bottom: 30px;
+    isolation: isolate;
+}
+
+.checkout-hero .checkout-brand {
+    color: #F2B134;
+    font-size: 12px;
+    letter-spacing: 4px;
+    font-weight: 900;
+}
+
+.checkout-hero h1 {
+    font-family: 'Archivo', sans-serif;
+    font-size: clamp(30px, 5vw, 48px);
+    color: white;
+    margin: 15px 0;
+}
+
+.checkout-hero p {
+    color: #E5CBB9;
+    font-size: 15px;
+}
+
+.checkout-chili {
+    position: absolute;
+    font-size: 85px;
+    left: 8%;
+    top: 25%;
+    opacity: .8;
+    z-index: -1;
+    animation: sauce-float 5s ease-in-out infinite;
+}
+
+.checkout-bottle {
+    position: absolute;
+    right: 10%;
+    bottom: -22px;
+    width: 100px;
+    z-index: -1;
+    animation: sauce-float 5s ease-in-out infinite;
+    animation-delay: -2s;
+}
+
+@keyframes sauce-float {
+    0%, 100% { translate: 0 0; }
+    50% { translate: 0 -12px; }
+}
+
+.checkout-progress {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin: 24px auto 0;
+    font-size: 12px;
+}
+
+.checkout-progress span {
+    padding: 8px 14px;
+    border-radius: 30px;
+    background: #ffffff12;
+    border: 1px solid #ffffff30;
+}
+
+.checkout-progress .current {
+    background: #F2B134;
+    color: #241810;
+    font-weight: 800;
+    border-color: #F2B134;
+}
+
+form input:not([type="radio"]):not([type="checkbox"]):not([type="hidden"]),
+form select,
+form textarea {
+    border: 1px solid #E1D4C6 !important;
+    border-radius: 10px !important;
+    padding: 13px !important;
+    background: #FFFDFA !important;
+    font-family: inherit;
+    transition: border-color .2s, box-shadow .2s;
+}
+
+form input:focus,
+form select:focus,
+form textarea:focus {
+    outline: none;
+    border-color: #D9481F !important;
+    box-shadow: 0 0 0 4px #D9481F15;
+}
+
+button {
+    font-family: inherit;
+    transition: transform .2s, box-shadow .2s,
+                background .2s;
+}
+
+button:not(:disabled):hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 15px #43241820;
+}
+
+button:disabled {
+    cursor: not-allowed;
+    opacity: .6;
+}
+
+button[type="submit"],
+#place-order,
+#place-order-btn,
+#pay-button {
+    background: linear-gradient(135deg, #D9481F, #B73512) !important;
+    color: white !important;
+    border: none !important;
+    border-radius: 12px !important;
+    font-weight: 800 !important;
+}
+
+.payment-card,
+.checkout-card,
+.order-summary,
+.summary-card,
+.payment-section {
+    background: #ffffff;
+    border: 1px solid #EADBCD;
+    border-radius: 20px !important;
+    box-shadow: 0 8px 30px #43241808;
+}
+
+.attribution-box {
+    background: linear-gradient(135deg, #FFF6E5, #FFE8BB) !important;
+    border: 1px dashed #D5A354 !important;
+    border-radius: 14px !important;
+    padding: 18px !important;
+}
+
+.attribution-label {
+    color: #9C5718 !important;
+    font-weight: 800;
+    letter-spacing: 1px;
+}
+
+input[type="radio"] {
+    accent-color: #D9481F;
+}
+
+.checkout-footer {
+    background: #241810;
+    color: #E5CBB9;
+    text-align: center;
+    padding: 30px 20px;
+    margin-top: 50px;
+}
+
+.checkout-footer strong {
+    display: block;
+    font-size: 20px;
+    color: white;
+    margin-bottom: 10px;
+}
+
+.checkout-footer p {
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.checkout-footer .footer-icons {
+    font-size: 23px;
+    margin: 12px 0;
+}
+
+@media (max-width: 600px) {
+    .checkout-chili,
+    .checkout-bottle {
+        opacity: .18;
+    }
+
+    .checkout-hero {
+        padding: 35px 15px;
+    }
+
+    .checkout-progress {
+        gap: 6px;
+    }
+
+    .checkout-progress span {
+        padding: 7px 10px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation: none !important;
+        transition: none !important;
+    }
+}
+</style>
+
+
+<style>
+    /* Spend and Pray theme */
+
+    body {
+        background: #FBF5EE !important;
+        color: #241810;
+    }
+
+    header {
+        background: linear-gradient(
+            135deg,
+            #241810,
+            #432418,
+            #79351C
+        ) !important;
+        color: #FFFFFF;
+    }
+
+    header h1 {
+        color: #F2B134;
+    }
+
+    .card {
+        background: #FFFFFF;
+        border: 1px solid #EADBCD;
+        border-radius: 20px;
+        box-shadow: 0 8px 30px #43241812;
+    }
+
+    .coupon button,
+    .pay-button {
+        background: linear-gradient(
+            135deg,
+            #D9481F,
+            #B73512
+        ) !important;
+        color: white;
+        border-radius: 12px;
+        font-weight: 700;
+        transition: all 0.3s ease;
+    }
+
+    .coupon button:hover,
+    .pay-button:not(:disabled):hover {
+        background: #A92D0D !important;
+        transform: translateY(-2px);
+        box-shadow: 0 6px 18px #D9481F30;
+    }
+
+    input:focus,
+    select:focus {
+        border-color: #D9481F !important;
+        box-shadow: 0 0 0 4px #D9481F15;
+        outline: none;
+    }
+
+    input[type="radio"] {
+        accent-color: #D9481F;
+    }
+
+    a {
+        color: #D9481F;
+    }
+
+    .total {
+        color: #241810;
+        border-top: 2px solid #EADBCD;
+    }
+
+    h2, h3 {
+        color: #432418;
+    }
+</style>
+
+
 </head>
 
 <body>
+
+<div class="checkout-hero">
+
+    <div class="checkout-chili" aria-hidden="true">
+        🌶️
+    </div>
+
+    <svg class="checkout-bottle"
+         viewBox="0 0 110 250"
+         aria-hidden="true">
+
+        <rect x="42" y="0" width="26" height="22"
+              rx="4" fill="#17110e"/>
+
+        <rect x="45" y="20" width="20" height="38"
+              fill="#bd3515"/>
+
+        <path d="M45 58 C45 78 18 82 18 108
+                 V236 Q18 248 30 248 H80
+                 Q92 248 92 236 V108
+                 C92 82 65 78 65 58Z"
+              fill="#D9481F"/>
+
+        <rect x="24" y="120" width="62" height="90"
+              rx="6" fill="#F2B134"/>
+
+        <text x="55" y="145"
+              text-anchor="middle"
+              font-size="10"
+              font-weight="900"
+              fill="#241810">
+            SPEND
+        </text>
+
+        <text x="55" y="158"
+              text-anchor="middle"
+              font-size="8"
+              fill="#241810">
+            AND PRAY
+        </text>
+
+        <text x="55" y="185"
+              text-anchor="middle"
+              font-size="24">🌶️</text>
+
+        <text x="55" y="200"
+              text-anchor="middle"
+              font-size="7"
+              fill="#241810">
+            HOT SAUCE
+        </text>
+
+        <path d="M30 90 V230"
+              stroke="white"
+              stroke-width="5"
+              opacity=".2"
+              stroke-linecap="round"/>
+
+    </svg>
+
+    <div class="checkout-brand">
+        SPEND AND PRAY
+    </div>
+
+    <h1>You're Almost There!</h1>
+
+    <p>Bold flavors are just one step away.</p>
+
+    <div class="checkout-progress">
+
+        <span>✓ Shopping</span>
+
+        <span>✓ Your Cart</span>
+
+        <span class="current">03 Checkout</span>
+
+        <span>04 Confirmation</span>
+
+    </div>
+
+</div>
+
     <header>
         <h1>Spend and Pray</h1>
-            <p>Marketing Attribution Platform | Secure Checkout</p>
+            <p>Spend and Pray | Checkout</p>
             <div class="steps">
                 Shopping Cart → Payment → Confirmation
             </div>
@@ -152,6 +530,9 @@
                 <label for="address">Street Address</label>
                 <input id="address" required autocomplete="street-address">
 
+                <label for="address-line2">Apartment / Suite (Optional)</label>
+                <input id="address-line2" autocomplete="address-line2">
+
                 <div class="two">
                     <div>
                         <label for="city">City</label>
@@ -166,16 +547,30 @@
                 <label for="zip">ZIP Code</label>
                 <input id="zip" required autocomplete="postal-code">
 
+                <label for="country">Country</label>
+                    <select id="country" required autocomplete="country-name">
+                        <option value="United States">United States</option>
+                        <option value="Canada">Canada</option>
+                        <option value="India">India</option>
+                        <option value="Other">Other</option>
+                    </select>
+
+                <p style="font-size:13px;color:#78685e;">
+                        Your contact and address information is used
+                        to manage your order. Please use fictional
+                        details while testing this checkout.
+                </p>
+
                 <h3>Payment Method</h3>
 
                 <div class="payment-choice">
                     <input type="radio" name="method" value="card" checked>
-                    <span>Credit / Debit Card (Demo)</span>
+                    <span>Credit / Debit Card</span>
                 </div>
 
                 <div class="payment-choice">
                     <input type="radio" name="method" value="paypal">
-                    <span>PayPal (Demo)</span>
+                    <span>PayPal</span>
                 </div>
 
                 <p>
@@ -184,7 +579,7 @@
                 </p>
 
                 <button class="pay-button" type="submit">
-                    Place Demo Order
+                    Place Order
                 </button>
 
                 <p id="payment-message" role="status"></p>
@@ -196,7 +591,7 @@
 
             <div class="attribution-box">
                 <span class="attribution-label">
-                        Marketing Attribution
+                        Your Exclusive Offer
                 </span>
 
                 <h3>{{ channel_name }}</h3>
@@ -253,6 +648,23 @@
     </main>
 
     <script src="{{ url_for('static', filename='payment.js') }}"></script>
+
+<footer class="checkout-footer">
+
+    <strong>Spend and Pray</strong>
+
+    <div class="footer-icons">
+        🌶️ 🔥 🌶️
+    </div>
+
+    <p>Big Flavor. Bigger Heat.</p>
+
+    <p>
+        © 2026 Spend and Pray. All rights reserved.
+    </p>
+
+</footer>
+
 
 </body>
 </html>
