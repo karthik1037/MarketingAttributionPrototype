@@ -400,3 +400,79 @@ footer {
 #orders td {
     font-size: 13px;
 }
+/* KPI SECTION */
+
+.kpi-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    align-items: end;
+    margin-bottom: 20px;
+    font-size: 12px;
+    color: #78685e;
+}
+
+.kpi-filters label {
+    display: grid;
+    gap: 5px;
+}
+
+.kpi-filters select,
+.kpi-filters input,
+.kpi-filters button {
+    padding: 9px 10px;
+    border: 1px solid #eadbcd;
+    border-radius: 6px;
+    background: white;
+    color: #241810;
+}
+
+.kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 18px;
+}
+
+.kpi-value {
+    font-size: 30px;
+    font-weight: bold;
+    margin: 6px 0;
+}
+
+.chart-card .kpi-value {
+    color: #241810;
+    font-size: 30px;
+}
+
+.kpi-chart {
+    position: relative;
+    height: 240px;
+}
+
+#kpi-balance.gain {
+    border-top: 4px solid #28753e;
+}
+
+#kpi-balance.loss {
+    border-top: 4px solid #b91c1c;
+}
+
+#kpi-balance.gain .kpi-value,
+td.gain {
+    color: #28753e;
+}
+
+#kpi-balance.loss .kpi-value,
+td.loss {
+    color: #b91c1c;
+}
+
+#kpi-error {
+    color: #b91c1c;
+}
+
+@media (max-width: 1100px) {
+    .kpi-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

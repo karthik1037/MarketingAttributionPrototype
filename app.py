@@ -17,6 +17,7 @@ from flask import (
 )
 
 from attribution import calculate_attribution
+from kpis import calculate_kpis
 from excel_export import export_workbook
 from google_sheets import sync_touchpoints, sync_orders
 
@@ -418,17 +419,33 @@ def campaigns():
 
 
 @app.route("/api/attribution")
-
+@admin_required
 def attribution_api():
     return jsonify(calculate_attribution())
 
+@app.route("/api/kpis")
+@admin_required
+def kpi_api():
+    return jsonify(calculate_kpis(
+        source=request.args.get("source", "dataset"),
+        channel=request.args.get("channel", ""),
+        start=request.args.get("start", ""),
+        end=request.args.get("end", "")
+    ))
+
+
 @app.route("/admin")
 def admin_portal():
-    return redirect(url_for("admin_dashboard"))
+
+    if session.get("admin_authenticated"):
+        return redirect(url_for("admin_dashboard"))
+
+    return redirect(url_for("admin_auth.login"))
 
 
 
 @app.route("/admin/dashboard")
+@admin_required
 def admin_dashboard():
 
     connection = get_connection()
@@ -521,6 +538,7 @@ def admin_dashboard():
 
 
 @app.route("/admin/export-excel")
+@admin_required
 def download_excel():
 
     excel_path = export_workbook()

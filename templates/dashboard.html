@@ -17,6 +17,9 @@
 
     <script src="{{ url_for('static', filename='dashboard.js') }}"
             defer></script>
+
+    <script src="{{ url_for('static', filename='kpis.js') }}"
+            defer></script>
 </head>
 
 <body>
@@ -36,6 +39,7 @@
 
         <nav>
             <a href="#overview">Overview</a>
+            <a href="#kpis">KPIs &amp; Profit/Loss</a>
             <a href="#attribution">Attribution</a>
             <a href="#orders">Orders</a>
             <a href="#touchpoints">Touchpoints</a>
@@ -44,7 +48,18 @@
             <a href="#reports">Reports & Data</a>
         </nav>
 
-        
+        <form method="POST"
+              action="{{ url_for('admin_auth.logout') }}">
+
+            <input type="hidden"
+                   name="csrf_token"
+                   value="{{ session.get('admin_csrf') }}">
+
+            <button class="logout-button" type="submit">
+                Logout
+            </button>
+
+        </form>
 
     </aside>
 
@@ -129,6 +144,138 @@
                     <p id="unattributed-revenue">
                          {{ attribution.unattributed_revenue }}
                     </p>
+                </article>
+
+            </div>
+
+        </section>
+
+
+        <!-- KPIS -->
+
+        <section id="kpis">
+
+            <h2 class="section-title">KPIs &amp; Profit/Loss</h2>
+
+            <form class="kpi-filters" id="kpi-filters">
+                <label>Data
+                    <select name="source">
+                        <option value="dataset">Dataset 1 (synthetic)</option>
+                        <option value="live">Live store (simulated payments)</option>
+                    </select>
+                </label>
+                <label>Channel
+                    <select name="channel">
+                        <option value="">All channels</option>
+                        <option>Paid Social</option>
+                        <option>Influencer</option>
+                        <option>Farmers Market</option>
+                        <option>Word of Mouth</option>
+                    </select>
+                </label>
+                <label>From <input type="date" name="start"></label>
+                <label>To <input type="date" name="end"></label>
+                <button type="reset">Reset</button>
+            </form>
+
+            <p id="kpi-error" role="alert"></p>
+
+            <article class="chart-card" id="kpi-balance">
+                <h3>Net Revenue minus Marketing Cost</h3>
+                <p class="kpi-value" id="kpi-balance-value">—</p>
+                <p id="kpi-balance-working"></p>
+                <p><small>This is not full profit: product, shipping and operating costs are not included.</small></p>
+                <div class="kpi-chart">
+                    <canvas id="kpi-monthly-chart" role="img" aria-label="Monthly net revenue and marketing cost"></canvas>
+                </div>
+            </article>
+
+            <article class="chart-card">
+                <h3>By Channel</h3>
+                <div class="table-scroll">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Channel</th>
+                                <th>Journeys</th>
+                                <th>Purchasing Journeys</th>
+                                <th>Conversion</th>
+                                <th>Net Revenue</th>
+                                <th>Marketing Cost</th>
+                                <th>Revenue − Cost</th>
+                            </tr>
+                        </thead>
+                        <tbody id="kpi-channel-table"></tbody>
+                    </table>
+                </div>
+            </article>
+
+            <div class="kpi-grid">
+
+                <article class="chart-card">
+                    <h3>KPI 1: Sales Evidence Coverage</h3>
+                    <p>(E ÷ P) × 100</p>
+                    <p class="kpi-value" id="kpi-evidence-value">—</p>
+                    <p id="kpi-evidence-working"></p>
+                    <div class="kpi-chart">
+                        <canvas id="kpi-evidence-chart" role="img" aria-label="KPI 1: Sales Evidence Coverage chart"></canvas>
+                    </div>
+                    <p><small>Purchases with complete tags or a valid survey response. Not proof of cause.</small></p>
+                </article>
+
+                <article class="chart-card">
+                    <h3>KPI 2: Digital Tracking Completeness</h3>
+                    <p>(C ÷ D) × 100</p>
+                    <p class="kpi-value" id="kpi-tracking-value">—</p>
+                    <p id="kpi-tracking-working"></p>
+                    <div class="kpi-chart">
+                        <canvas id="kpi-tracking-chart" role="img" aria-label="KPI 2: Digital Tracking Completeness chart"></canvas>
+                    </div>
+                    <p><small>Offline journeys are excluded.</small></p>
+                </article>
+
+                <article class="chart-card">
+                    <h3>KPI 3: Discovery Response Coverage</h3>
+                    <p>(V ÷ P) × 100</p>
+                    <p class="kpi-value" id="kpi-response-value">—</p>
+                    <p id="kpi-response-working"></p>
+                    <div class="kpi-chart">
+                        <canvas id="kpi-response-chart" role="img" aria-label="KPI 3: Discovery Response Coverage chart"></canvas>
+                    </div>
+                    <p><small>No response, blank and unrecognized answers are not valid.</small></p>
+                </article>
+
+                <article class="chart-card">
+                    <h3>KPI 4: Journey Conversion Rate</h3>
+                    <p>(P ÷ J) × 100</p>
+                    <p class="kpi-value" id="kpi-conversion-value">—</p>
+                    <p id="kpi-conversion-working"></p>
+                    <div class="kpi-chart">
+                        <canvas id="kpi-conversion-chart" role="img" aria-label="KPI 4: Journey Conversion Rate chart"></canvas>
+                    </div>
+                    <p><small>Observed performance. Does not prove causation.</small></p>
+                </article>
+
+                <article class="chart-card">
+                    <h3>KPI 5: Net Revenue</h3>
+                    <p>Σ Net revenue</p>
+                    <p class="kpi-value" id="kpi-revenue-value">—</p>
+                    <p id="kpi-revenue-working"></p>
+                    <div class="kpi-chart">
+                        <canvas id="kpi-revenue-chart" role="img" aria-label="KPI 5: Net Revenue chart"></canvas>
+                    </div>
+                    <p><small>Does not measure profit.</small></p>
+                </article>
+
+                <article class="chart-card">
+                    <h3>KPI 6: High-Confidence Purchase Share</h3>
+                    <p>(H ÷ P) × 100</p>
+                    <p class="kpi-value" id="kpi-confidence-value">—</p>
+                    <p id="kpi-confidence-working"></p>
+                    <div class="kpi-chart">
+                        <canvas id="kpi-confidence-chart" role="img" aria-label="KPI 6: High-Confidence Purchase Share chart"></canvas>
+                    </div>
+                    <p><small>A High label is not a verified accuracy score.</small></p>
                 </article>
 
             </div>
