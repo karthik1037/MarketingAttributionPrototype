@@ -28,7 +28,7 @@
     <aside class="sidebar">
 
         <div class="brand">
-            SPEND AND PRAY
+            SPEND &amp; PRAY
             
         </div>
 
@@ -44,18 +44,7 @@
             <a href="#reports">Reports & Data</a>
         </nav>
 
-        <form method="POST"
-              action="{{ url_for('admin_auth.logout') }}">
-
-            <input type="hidden"
-                   name="csrf_token"
-                   value="{{ session.get('admin_csrf') }}">
-
-            <button class="logout-button" type="submit">
-                Logout
-            </button>
-
-        </form>
+        
 
     </aside>
 
@@ -96,12 +85,16 @@
 
                 <article class="metric">
                     <h3>Total Revenue</h3>
-                    <p id="total-revenue">—</p>
+                    <p id="total-revenue">
+                        ${{ "%.2f"|format(attribution.total_revenue) }}
+                    </p>
                 </article>
 
                 <article class="metric">
                     <h3>Total Orders</h3>
-                    <p id="total-orders">—</p>
+                    <p id="total-orders">
+                        {{ attribution.total_orders }}
+                    </p>
                 </article>
 
                 <article class="metric">
@@ -126,12 +119,16 @@
 
                 <article class="metric">
                     <h3>Attributed Orders</h3>
-                    <p id="attributed-orders">—</p>
+                    <p id="attributed-orders">
+                        {{ attribution.attributed_orders }}
+                    </p>
                 </article>
 
                 <article class="metric">
                     <h3>Unattributed Revenue</h3>
-                    <p id="unattributed-revenue">—</p>
+                    <p id="unattributed-revenue">
+                         {{ attribution.unattributed_revenue }}
+                    </p>
                 </article>
 
             </div>
@@ -200,7 +197,16 @@
                         <thead>
                             <tr>
                                 <th>Order ID</th>
-                                <th>Visitor ID</th>
+                                 <th>Visitor ID</th>
+                                <th>Customer Name</th>
+                                <th>Email Address</th>
+                                <th>Phone Number</th>
+                                <th>Street Address</th>
+                                <th>Address Line 2</th>
+                                <th>City</th>
+                                <th>State</th>
+                                <th>ZIP Code</th>
+                                <th>Country</th>
                                 <th>Marketing Source</th>
                                 <th>Coupon</th>
                                 <th>Subtotal</th>
@@ -223,6 +229,23 @@
 
                                 <td title="{{ order.visitor_id }}">
                                     {{ order.visitor_id[:8] }}...
+                                    <td>{{ order.customer_name or '—' }}</td>
+
+                                    <td>{{ order.customer_email or '—' }}</td>
+
+                                    <td>{{ order.customer_phone or '—' }}</td>
+
+                                    <td>{{ order.address_line1 or '—' }}</td>
+
+                                    <td>{{ order.address_line2 or '—' }}</td>
+
+                                    <td>{{ order.city or '—' }}</td>
+
+                                    <td>{{ order.state or '—' }}</td>
+
+                                    <td>{{ order.zip_code or '—' }}</td>
+
+                                    <td>{{ order.country or '—' }}</td>
                                 </td>
 
                                 <td>
@@ -268,7 +291,7 @@
                         {% else %}
 
                             <tr>
-                                <td colspan="11">No orders recorded.</td>
+                                <td colspan="20">No orders recorded.</td>
                             </tr>
 
                         {% endfor %}

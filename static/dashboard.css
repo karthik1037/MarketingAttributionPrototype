@@ -22,6 +22,7 @@ body {
 /* SIDEBAR */
 
 .sidebar {
+    container-type: inline-size;
     width: 245px;
     background: #241810;
     color: white;
@@ -32,9 +33,12 @@ body {
 }
 
 .brand {
-    font-size: 28px;
+    /* Adjust --brand-scale to make the logo text bigger/smaller */
+    --brand-scale: 9cqi;
+    font-size: clamp(14px, var(--brand-scale), 26px);
     font-weight: 800;
-    letter-spacing: 3px;
+    letter-spacing: 0.1em;
+    white-space: nowrap;
     color: #ffb35c;
 }
 
@@ -360,4 +364,39 @@ footer {
         grid-template-columns: 1fr;
     }
 
+}
+@media(max-width:600px){.dashboard{padding:12px;min-width:0;} .table-scroll{max-width:100%;overflow-x:auto;} .sidebar nav a{overflow-wrap:anywhere;} .campaign-grid>*{min-width:0;overflow-wrap:anywhere;} }
+
+/* Customer order history table */
+
+#orders .table-scroll {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+#orders table {
+    width: 100%;
+    min-width: 2400px;
+    border-collapse: collapse;
+}
+
+#orders th,
+#orders td {
+    padding: 14px 16px;
+    white-space: nowrap;
+    text-align: left;
+    vertical-align: middle;
+}
+
+#orders th {
+    position: sticky;
+    top: 0;
+    background: #432418;
+    color: #ffffff;
+    z-index: 1;
+}
+
+#orders td {
+    font-size: 13px;
 }

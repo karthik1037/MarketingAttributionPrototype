@@ -264,3 +264,24 @@ nav a:hover {
     border-radius: 5px;
     display: inline-block;
 }
+
+/* Responsive storefront: keep content inside the viewport. */
+.hero > *, .grid > *, .four > *, .market > *, .refer > *, .survey > * {min-width:0;}
+.stage .bottles svg {max-width:30%; height:auto; flex-shrink:1;}
+.prod .img svg {max-width:90%; max-height:100%;}
+nav {flex-wrap:wrap; gap:12px;}
+nav ul,.btns,.proof,.way .code,.prod .meta {flex-wrap:wrap;}
+.refer .link {overflow-wrap:anywhere; gap:8px;}
+@media(max-width:1050px){
+ .w{padding:0 24px;} .hero{grid-template-columns:1fr;gap:24px;}
+ h1{font-size:clamp(42px,8vw,72px);} .grid,.four{grid-template-columns:repeat(2,minmax(0,1fr));}
+ .market,.refer,.survey{grid-template-columns:1fr;} .stage{height:420px;}
+}
+@media(max-width:600px){
+ .w{padding:0 16px;} nav{padding:16px 0;} nav ul{order:4;width:100%;gap:12px;font-size:14px;} nav .logo{font-size:20px;} nav .btn{margin-left:0!important;padding:10px 14px;font-size:14px;}
+ .hero{padding:24px 0 36px;} h1{font-size:clamp(36px,10vw,52px);} h2{font-size:32px;} .lede{font-size:17px;}
+ .btns .btn{width:100%;padding:13px 16px;} .proof{gap:12px;} .proof b{font-size:17px;}
+ .stage{height:320px;} .stage .bottles{padding-bottom:32px;gap:2px;} .stage .table{height:32px;} .stamp{width:80px;height:80px;left:12px;top:12px;font-size:10px;} .stamp b{font-size:20px;}
+ section{padding:36px 0;} .grid,.four{gap:12px;} .prod{padding:10px;} .prod .img{height:165px;} .prod h3{font-size:16px;} .prod .add{width:100%;text-align:center;min-height:44px;display:grid;place-items:center;padding:8px;} .four,.opts{grid-template-columns:1fr;} .way,.mcard,.sched,.refer,.survey{padding:20px;} .mcard{grid-template-columns:1fr;} .qr{justify-self:start;} .sched li{flex-wrap:wrap;gap:6px;} footer .w{flex-direction:column;align-items:flex-start;gap:14px;} .cart-panel{height:100dvh;padding:20px;}
+}
+@media(max-width:350px){.grid{grid-template-columns:1fr;}}

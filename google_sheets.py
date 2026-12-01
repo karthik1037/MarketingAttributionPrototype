@@ -51,7 +51,8 @@ ORDER_HEADERS = [
     "city",
     "state",
     "zip_code",
-    "country"
+    "country",
+    "order_uuid"
 ]
 
 
@@ -351,7 +352,7 @@ def sync_orders():
                     city,
                     state,
                     zip_code,
-                    country
+                    country, order_uuid
                 FROM orders
                 ORDER BY order_id
             """).fetchall()
@@ -390,7 +391,7 @@ def sync_orders():
         if not existing_headers:
 
             worksheet.update(
-                range_name="A1:T1",
+                range_name="A1:U1",
                 values=[ORDER_HEADERS]
             )
 
@@ -398,10 +399,12 @@ def sync_orders():
 
             # Add customer columns without deleting old orders
             worksheet.update(
-                range_name="L1:T1",
+                range_name="L1:U1",
                 values=[ORDER_HEADERS[11:]]
             )
 
+        elif existing_headers == ORDER_HEADERS[:20]:
+            worksheet.update(range_name="U1", values=[["order_uuid"]])
         elif existing_headers != ORDER_HEADERS:
 
             raise ValueError(
@@ -410,34 +413,24 @@ def sync_orders():
 
         worksheet.freeze(rows=1)
 
-        # Identify existing orders
-        existing_ids = {
-            str(value).strip()
-            for value in worksheet.col_values(1)[1:]
-            if value
-        }
-
-        new_rows = []
-
+        sheet_rows = worksheet.get_all_values()
+        existing = {r[20] for r in sheet_rows[1:] if len(r)>20 and r[20]}
+        legacy = {(r[0], r[1], r[10]): i for i,r in enumerate(sheet_rows[1:],2) if len(r)>10 and (len(r)<=20 or not r[20])}
+        new_rows, updates = [], []
         for row in rows:
-
-            order_id = str(row["order_id"])
-
-            if order_id not in existing_ids:
-
-                new_rows.append([
-                    "" if value is None else value
-                    for value in row
-                ])
-
-                existing_ids.add(order_id)
-
+            uid = row["order_uuid"]
+            if not uid or uid in existing:
+                continue
+            key = (str(row["order_id"]), row["visitor_id"], row["ordered_at"])
+            if key in legacy:
+                updates.append({"range": f"U{legacy.pop(key)}", "values": [[uid]]})
+            else:
+                new_rows.append(["" if v is None else v for v in row])
+            existing.add(uid)
+        if updates:
+            worksheet.batch_update(updates, value_input_option="RAW")
         if new_rows:
-
-            worksheet.append_rows(
-                new_rows,
-                value_input_option="RAW"
-            )
+            worksheet.append_rows(new_rows, value_input_option="RAW")
 
         return len(new_rows)
 

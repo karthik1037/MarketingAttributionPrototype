@@ -413,7 +413,13 @@ input[type="radio"] {
 </style>
 
 
-</head>
+<style>
+main > *, .two > *, .coupon input {min-width:0;}
+input,select{font-size:16px;}
+.summary-row{gap:12px;overflow-wrap:anywhere;}
+.checkout-progress{flex-wrap:wrap;}
+@media(max-width:600px){main{padding:0 12px;margin:20px auto;gap:16px;grid-template-columns:minmax(0,1fr);} .card{padding:16px;} .two{grid-template-columns:minmax(0,1fr);} .coupon{flex-wrap:wrap;} .coupon button{min-height:44px;} .checkout-bottle,.checkout-chili{display:none;} .checkout-progress{gap:6px;} }
+</style></head>
 
 <body>
 

@@ -4,7 +4,10 @@ document.addEventListener("DOMContentLoaded", async () => {
         `$${Number(amount).toFixed(2)}`;
 
     try {
-        const response = await fetch("/api/attribution");
+        const response = await fetch("/api/attribution", {
+            cache: "no-store",
+                credentials: "same-origin"
+        });
 
         if (!response.ok) {
             throw new Error("Could not load attribution data.");
