@@ -476,3 +476,54 @@ td.loss {
         grid-template-columns: minmax(0, 1fr);
     }
 }
+
+/* EVIDENCE TOOLS */
+
+.tool-form {
+    display: grid;
+    gap: 12px;
+    margin: 16px 0 8px;
+    font-size: 12px;
+    color: #78685e;
+}
+
+.tool-form label {
+    display: grid;
+    gap: 5px;
+}
+
+.tool-form select,
+.tool-form input {
+    padding: 10px;
+    border: 1px solid #eadbcd;
+    border-radius: 6px;
+    background: white;
+    color: #241810;
+    font-size: 14px;
+}
+
+.tool-form button,
+.link-result button {
+    border: 0;
+    cursor: pointer;
+}
+
+.link-result {
+    display: grid;
+    gap: 10px;
+}
+
+.link-result[hidden] {
+    display: none;
+}
+
+.form-error {
+    color: #b91c1c;
+    min-height: 1em;
+    margin: 4px 0;
+}
+
+.form-ok {
+    color: #28753e;
+    font-weight: bold;
+}

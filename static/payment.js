@@ -34,6 +34,19 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     };
 
+    // Codes created in the admin dashboard
+    try {
+        Object.assign(
+            PROMOTIONS,
+            JSON.parse(
+                document.getElementById("custom-promotions")
+                    .dataset.promotions || "{}"
+            )
+        );
+    } catch (error) {
+        console.error("Could not load custom promo codes.", error);
+    }
+
     // Retrieve cart from the homepage
     let cart = [];
 

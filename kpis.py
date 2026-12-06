@@ -16,6 +16,12 @@ LIVE_CHANNELS = {
     "farmers_market": "Farmers Market",
     "word_of_mouth": "Word of Mouth",
 }
+LIVE_PLATFORMS = {
+    "instagram": "Instagram",
+    "facebook": "Facebook",
+    "tiktok": "TikTok",
+}
+PLATFORM_UNKNOWN = "Platform not recorded"
 LIVE_SURVEY = {
     "An Instagram or Facebook ad": "Paid Social",
     "A creator or influencer": "Influencer",
@@ -52,6 +58,7 @@ def dataset_records():
         "date": r["Session_Date"][:10],
         "converted": r["Converted"] == "1",
         "platform": r["Campaign_Platform"],
+        "digital": r["Campaign_Platform"] in PLATFORMS,
         "tagged": complete_tags(r),
         "survey": r["Survey_Discovery_Channel"].strip(),
         "confidence": r["Attribution_Confidence"].strip(),
@@ -70,7 +77,8 @@ def live_records():
             "SELECT visitor_id, first_seen FROM visitors"
         ).fetchall()
         touchpoints = connection.execute(
-            "SELECT visitor_id, channel FROM touchpoints "
+            "SELECT visitor_id, channel, visited_at, utm_source, "
+            "utm_medium, utm_campaign FROM touchpoints "
             "ORDER BY visited_at, touchpoint_id"
         ).fetchall()
         orders = connection.execute(
@@ -80,21 +88,63 @@ def live_records():
     finally:
         connection.close()
 
-    latest_channel = {t["visitor_id"]: t["channel"] for t in touchpoints}
+    visits = {}
+    for t in touchpoints:
+        visits.setdefault(t["visitor_id"], []).append(t)
+
     buyers = {o["visitor_id"] for o in orders}
 
-    journeys = [{
-        "channel": LIVE_CHANNELS.get(latest_channel.get(v["visitor_id"]), "Unknown"),
-        "date": str(v["first_seen"] or "")[:10],
-        "converted": v["visitor_id"] in buyers,
-    } for v in visitors]
+    def tag_info(touchpoint):
+        """Platform and tag completeness of one recorded visit."""
+        if touchpoint is None:
+            return "", False, False
 
-    purchases = [{
-        "channel": LIVE_CHANNELS.get(o["marketing_source"], "Unknown"),
-        "date": str(o["ordered_at"] or "")[:10],
-        "survey": LIVE_SURVEY.get(o["survey_source"], "No usable response"),
-        "revenue": money(o["total_amount"]),
-    } for o in orders]
+        source = (touchpoint["utm_source"] or "").strip().lower()
+
+        if source in LIVE_PLATFORMS:
+            tagged = (
+                (touchpoint["utm_medium"] or "").strip().lower()
+                in ("paid_social", "influencer")
+                and bool((touchpoint["utm_campaign"] or "").strip())
+            )
+            return LIVE_PLATFORMS[source], True, tagged
+
+        # Older paid social and influencer links carried no tags.
+        if not source and touchpoint["channel"] in ("paid_social", "influencer"):
+            return PLATFORM_UNKNOWN, True, False
+
+        return "", False, False
+
+    journeys = []
+    for v in visitors:
+        visit_list = visits.get(v["visitor_id"], [])
+        latest = visit_list[-1] if visit_list else None
+        platform, digital, tagged = tag_info(latest)
+        journeys.append({
+            "channel": LIVE_CHANNELS.get(latest["channel"] if latest else None, "Unknown"),
+            "date": str(v["first_seen"] or "")[:10],
+            "converted": v["visitor_id"] in buyers,
+            "platform": platform,
+            "digital": digital,
+            "tagged": tagged,
+        })
+
+    purchases = []
+    for o in orders:
+        # Tags come from the latest visit before the order was placed.
+        before = [
+            t for t in visits.get(o["visitor_id"], [])
+            if str(t["visited_at"]) <= str(o["ordered_at"])
+        ]
+        tagged = tag_info(before[-1] if before else None)[2]
+
+        purchases.append({
+            "channel": LIVE_CHANNELS.get(o["marketing_source"], "Unknown"),
+            "date": str(o["ordered_at"] or "")[:10],
+            "survey": LIVE_SURVEY.get(o["survey_source"], "No usable response"),
+            "revenue": money(o["total_amount"]),
+            "tagged": tagged,
+        })
 
     return journeys, purchases
 
@@ -161,9 +211,9 @@ def calculate_kpis(source="dataset", channel="", start="", end=""):
         "revenue": {"value": float(revenue), "orders": P},
         "response": {"V": valid, "P": P, "value": percent(valid, P),
                      "breakdown": survey_counts},
-        # Live data has no UTM medium/campaign, platform or confidence label.
         "evidence": None,
         "tracking": None,
+        # Live orders have no confidence label yet.
         "confidence": None,
         "cost": None,
         "by_channel": by_channel,
@@ -174,9 +224,6 @@ def calculate_kpis(source="dataset", channel="", start="", end=""):
         } for month, values in sorted(months.items())],
     }
 
-    if live:
-        return result
-
     tagged = sum(p["tagged"] for p in purchases)
     both = sum(p["tagged"] and p["survey"] in CHANNELS for p in purchases)
     evidence = tagged + valid - both
@@ -186,8 +233,12 @@ def calculate_kpis(source="dataset", channel="", start="", end=""):
         "neither": P - evidence,
     }
 
-    digital = [j for j in journeys if j["platform"] in PLATFORMS]
+    digital = [j for j in journeys if j["digital"]]
     complete = sum(j["tagged"] for j in digital)
+    platform_names = PLATFORMS + (
+        [PLATFORM_UNKNOWN]
+        if any(j["platform"] == PLATFORM_UNKNOWN for j in digital) else []
+    )
     result["tracking"] = {
         "C": complete, "D": len(digital),
         "value": percent(complete, len(digital)),
@@ -197,8 +248,11 @@ def calculate_kpis(source="dataset", channel="", start="", end=""):
             "incomplete": sum(
                 not j["tagged"] for j in digital if j["platform"] == name
             ),
-        } for name in PLATFORMS],
+        } for name in platform_names],
     }
+
+    if live:
+        return result
 
     labels = {"High": 0, "Medium": 0, "Low": 0, "Missing": 0}
     for p in purchases:

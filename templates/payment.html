@@ -653,6 +653,10 @@ input,select{font-size:16px;}
         </aside>
     </main>
 
+    <div id="custom-promotions"
+         data-promotions='{{ custom_promotions|tojson }}'
+         hidden></div>
+
     <script src="{{ url_for('static', filename='payment.js') }}"></script>
 
 <footer class="checkout-footer">

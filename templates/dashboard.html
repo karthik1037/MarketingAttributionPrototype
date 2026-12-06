@@ -20,6 +20,9 @@
 
     <script src="{{ url_for('static', filename='kpis.js') }}"
             defer></script>
+
+    <script src="{{ url_for('static', filename='evidence.js') }}"
+            defer></script>
 </head>
 
 <body>
@@ -40,6 +43,7 @@
         <nav>
             <a href="#overview">Overview</a>
             <a href="#kpis">KPIs &amp; Profit/Loss</a>
+            <a href="#evidence">Evidence Tools</a>
             <a href="#attribution">Attribution</a>
             <a href="#orders">Orders</a>
             <a href="#touchpoints">Touchpoints</a>
@@ -276,6 +280,140 @@
                         <canvas id="kpi-confidence-chart" role="img" aria-label="KPI 6: High-Confidence Purchase Share chart"></canvas>
                     </div>
                     <p><small>A High label is not a verified accuracy score.</small></p>
+                </article>
+
+            </div>
+
+        </section>
+
+
+        <!-- EVIDENCE TOOLS -->
+
+        <section id="evidence">
+
+            <h2 class="section-title">Evidence Tools</h2>
+
+            <div class="campaign-grid">
+
+                <article class="chart-card">
+
+                    <h3>1. Campaign link builder</h3>
+
+                    <p>
+                        Build a tagged link for a platform, medium and
+                        campaign. Visits through it record all three tags,
+                        so Digital Tracking Completeness (KPI 2) and Sales
+                        Evidence Coverage (KPI 1) can be measured on live
+                        orders.
+                    </p>
+
+                    <form id="link-builder" class="tool-form">
+
+                        <label>Platform
+                            <select name="source">
+                                <option value="instagram">Instagram</option>
+                                <option value="facebook">Facebook</option>
+                                <option value="tiktok">TikTok</option>
+                                <option value="friend_referral">Friend referral / Word of Mouth</option>
+                            </select>
+                        </label>
+
+                        <label>Medium
+                            <select name="medium"></select>
+                        </label>
+
+                        <label>Campaign name
+                            <input name="campaign"
+                                   value="winter_sauce"
+                                   required
+                                   maxlength="80"
+                                   pattern="[A-Za-z0-9_\-]+">
+                        </label>
+
+                        <button class="button primary" type="submit">
+                            Build customer link
+                        </button>
+
+                    </form>
+
+                    <p class="form-error" id="link-error" role="alert"></p>
+
+                    <div class="link-result" id="link-result" hidden>
+                        <input class="campaign-url"
+                               id="link-output"
+                               type="text"
+                               readonly
+                               aria-label="Tagged campaign link"
+                               onclick="this.select()">
+
+                        <button class="button green"
+                                id="link-copy"
+                                type="button">Copy link</button>
+
+                        <a class="button primary"
+                           id="link-open"
+                           href="#"
+                           target="_blank"
+                           rel="noopener noreferrer">Open link</a>
+                    </div>
+
+                </article>
+
+                <article class="chart-card">
+
+                    <h3>2. Create a promo code</h3>
+
+                    <p>
+                        Choose a discount and the channel where the code
+                        will be shared. Customers enter it at checkout.
+                        Usage appears in Coupon Performance below.
+                    </p>
+
+                    {% if promo_message %}
+                    <p class="{{ 'form-ok' if promo_message.ok else 'form-error' }}"
+                       role="alert">{{ promo_message.text }}</p>
+                    {% endif %}
+
+                    <form method="POST"
+                          action="{{ url_for('create_promo') }}"
+                          class="tool-form">
+
+                        <input type="hidden"
+                               name="csrf_token"
+                               value="{{ session.get('admin_csrf') }}">
+
+                        <label>Promo code
+                            <input name="code"
+                                   placeholder="SUMMER15"
+                                   required
+                                   maxlength="30"
+                                   pattern="[A-Za-z0-9][A-Za-z0-9_\-]*">
+                        </label>
+
+                        <label>Discount (%)
+                            <input name="percent"
+                                   type="number"
+                                   min="1"
+                                   max="100"
+                                   step="1"
+                                   value="10"
+                                   required>
+                        </label>
+
+                        <label>Promotion channel
+                            <select name="channel">
+                                {% for key, label in channels.items() %}
+                                <option value="{{ key }}">{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                        </label>
+
+                        <button class="button primary" type="submit">
+                            Create code
+                        </button>
+
+                    </form>
+
                 </article>
 
             </div>
@@ -534,6 +672,7 @@
                             <tr>
                                 <th>Coupon Code</th>
                                 <th>Marketing Channel</th>
+                                <th>Offer</th>
                                 <th>Times Used</th>
                                 <th>Recorded Discounts</th>
                                 <th>Associated Revenue</th>
@@ -553,6 +692,8 @@
                                 </td>
 
                                 <td>{{ coupon.channel }}</td>
+
+                                <td>{{ coupon.offer }}</td>
 
                                 <td>{{ coupon.usage_count }}</td>
 

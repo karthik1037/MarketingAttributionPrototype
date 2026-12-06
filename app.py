@@ -1,9 +1,10 @@
 
 import os
+import re
+import secrets
 import uuid
 from admin_auth import admin_bp, admin_required
 from database import get_connection
-from database import add_customer_columns
 from dotenv import load_dotenv
 from flask import (
     Flask,
@@ -13,7 +14,8 @@ from flask import (
     jsonify,
     send_file,
     redirect,
-    url_for
+    url_for,
+    abort
 )
 
 from attribution import calculate_attribution
@@ -26,14 +28,14 @@ from database import (
     initialize_orders,
     add_survey_column,
     add_customer_columns,
+    add_evidence_tables,
+    get_custom_promo_codes,
+    create_promo_code,
     save_visit,
     save_order
 )
 
-from demo_checkout import (
-    checkout_bp,
-    initialize_demo_payments
-)
+from demo_checkout import checkout_bp
 
 load_dotenv()
 
@@ -47,10 +49,6 @@ app.secret_key = os.environ.get(
     "temporary-development-secret"
 )
 
-
-
-# Initialize payment system once
-initialize_demo_payments()
 
 
 # Register payment routes once
@@ -103,19 +101,49 @@ add_survey_column()
 
 add_customer_columns()
 
+add_evidence_tables()
 
+
+# Campaign links that carry platform, medium and campaign tags
+SOCIAL_PLATFORMS = {"instagram", "facebook", "tiktok"}
+TAG_PATTERN = re.compile(r"^[a-z0-9_-]{1,80}$")
+
+
+def resolve_campaign(args):
+    """Return (channel, utm_source, utm_medium, utm_campaign) or None."""
+
+    source = args.get("utm_source", "").strip().lower()
+    medium = args.get("utm_medium", "").strip().lower()
+    campaign = args.get("utm_campaign", "").strip().lower()
+
+    # Original links such as ?utm_source=paid_social
+    if source in CHANNELS:
+        return source, None, None, None
+
+    if not TAG_PATTERN.match(campaign):
+        campaign = ""
+
+    # ?utm_source=instagram&utm_medium=paid_social&utm_campaign=...
+    if source in SOCIAL_PLATFORMS and medium in ("paid_social", "influencer"):
+        return medium, source, medium, campaign
+
+    # ?utm_source=friend_referral&utm_medium=referral&utm_campaign=...
+    if source == "friend_referral" and medium == "referral":
+        return "word_of_mouth", source, medium, campaign
+
+    return None
 
 
 @app.route("/")
 def home():
 
-    source = request.args.get(
-        "utm_source", ""
-    ).strip().lower()
+    campaign_info = resolve_campaign(request.args)
 
     # Direct visitors go to campaign selection
-    if source not in CHANNELS:
+    if campaign_info is None:
         return redirect(url_for("campaigns"))
+
+    source, utm_source, utm_medium, utm_campaign = campaign_info
 
     # Maintain customer identity
     if "visitor_id" not in session:
@@ -129,7 +157,13 @@ def home():
     promotion = PROMOTIONS[source]
 
     # Record marketing touchpoint
-    save_visit(session["visitor_id"], source)
+    save_visit(
+        session["visitor_id"],
+        source,
+        utm_source,
+        utm_medium,
+        utm_campaign
+    )
 
     # Automatically synchronize Google Sheets
     try:
@@ -280,6 +314,15 @@ def checkout():
     if promo_code:
 
         promotion = DISCOUNT_CODES.get(promo_code)
+
+        if not promotion:
+            for custom in get_custom_promo_codes():
+                if custom["code"] == promo_code:
+                    promotion = {
+                        "type": "percentage",
+                        "value": int(custom["percent"]),
+                        "channel": custom["channel"]
+                    }
 
         if not promotion:
             return jsonify({
@@ -513,6 +556,24 @@ def admin_dashboard():
         coupons.append({
             "code": code,
             "channel": CHANNELS[promotion["channel"]],
+            "offer": (
+                f"{promotion['value']}% off"
+                if promotion["type"] == "percentage"
+                else f"${promotion['value'] / 100:.2f} off"
+            ),
+            "usage_count": row.get("usage_count", 0),
+            "total_discount": row.get("total_discount", 0),
+            "revenue": row.get("revenue", 0)
+        })
+
+    for custom in get_custom_promo_codes():
+
+        row = coupon_lookup.get(custom["code"], {})
+
+        coupons.append({
+            "code": custom["code"],
+            "channel": CHANNELS[custom["channel"]],
+            "offer": f"{int(custom['percent'])}% off",
             "usage_count": row.get("usage_count", 0),
             "total_discount": row.get("total_discount", 0),
             "revenue": row.get("revenue", 0)
@@ -530,11 +591,64 @@ def admin_dashboard():
         channels=CHANNELS,
         promotions=PROMOTIONS,
         attribution=calculate_attribution(),
+        promo_message=session.pop("promo_message", None),
         google_sheet_id=os.environ.get(
             "GOOGLE_SHEET_ID", ""
         )
     )
 
+
+
+@app.route("/admin/promo-codes", methods=["POST"])
+@admin_required
+def create_promo():
+
+    token = request.form.get("csrf_token", "")
+    expected = session.get("admin_csrf", "")
+
+    if not expected or not secrets.compare_digest(
+        token.encode(), expected.encode()
+    ):
+        abort(403)
+
+    code = request.form.get("code", "").strip().upper()
+    channel = request.form.get("channel", "")
+
+    try:
+        percent = int(request.form.get("percent", ""))
+    except ValueError:
+        percent = 0
+
+    existing = {c["code"] for c in get_custom_promo_codes()}
+
+    if not re.fullmatch(r"[A-Z0-9][A-Z0-9_-]{0,29}", code):
+        error = (
+            "Use up to 30 letters, numbers, hyphens or "
+            "underscores. Start with a letter or number."
+        )
+    elif channel not in CHANNELS:
+        error = "Choose a promotion channel."
+    elif not 1 <= percent <= 100:
+        error = "Discount must be a whole number from 1 to 100."
+    elif code in DISCOUNT_CODES or code in existing:
+        error = "That code already exists. Choose another name."
+    else:
+        error = None
+
+    if error is None:
+        try:
+            create_promo_code(code, percent, channel)
+        except Exception:
+            app.logger.exception("Could not save promo code")
+            error = "Could not save the code. Try again."
+
+    session["promo_message"] = (
+        {"ok": False, "text": error}
+        if error
+        else {"ok": True, "text": f"Code {code} created."}
+    )
+
+    return redirect(url_for("admin_dashboard") + "#evidence")
 
 
 @app.route("/admin/export-excel")

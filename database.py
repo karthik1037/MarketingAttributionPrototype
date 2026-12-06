@@ -126,7 +126,13 @@ def initialize_database():
             ON touchpoints(touchpoint_uuid)
         """)
 # Save marketing touchpoints
-def save_visit(visitor_id, channel):
+def save_visit(
+    visitor_id,
+    channel,
+    utm_source=None,
+    utm_medium=None,
+    utm_campaign=None
+):
 
     touchpoint_uuid = str(uuid.uuid4())
 
@@ -141,13 +147,19 @@ def save_visit(visitor_id, channel):
             INSERT INTO touchpoints (
                 visitor_id,
                 channel,
-                touchpoint_uuid
+                touchpoint_uuid,
+                utm_source,
+                utm_medium,
+                utm_campaign
             )
-            VALUES (?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?)
         """, (
             visitor_id,
             channel,
-            touchpoint_uuid
+            touchpoint_uuid,
+            utm_source,
+            utm_medium,
+            utm_campaign
         ))
 
 
@@ -337,3 +349,75 @@ def add_customer_columns():
     finally:
         connection.close()
 
+
+
+# Add campaign tag columns and the custom promo code table.
+# Existing rows and tables are kept; older visits simply have no tags.
+def add_evidence_tables():
+    connection = get_connection()
+
+    try:
+        existing_columns = {
+            row["name"]
+            for row in connection.execute(
+                "PRAGMA table_info(touchpoints)"
+            )
+        }
+
+        for column in ("utm_source", "utm_medium", "utm_campaign"):
+            if column not in existing_columns:
+                connection.execute(
+                    f"ALTER TABLE touchpoints ADD COLUMN {column} TEXT"
+                )
+
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS promo_codes (
+                code TEXT PRIMARY KEY,
+                discount_percent REAL NOT NULL,
+                channel TEXT NOT NULL,
+                created_at TEXT DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
+
+        connection.commit()
+
+    finally:
+        connection.close()
+
+
+def get_custom_promo_codes():
+    connection = get_connection()
+
+    try:
+        rows = connection.execute("""
+            SELECT code, discount_percent, channel
+            FROM promo_codes
+            ORDER BY created_at DESC, code
+        """).fetchall()
+
+        return [
+            {
+                "code": row["code"],
+                "percent": float(row["discount_percent"]),
+                "channel": row["channel"]
+            }
+            for row in rows
+        ]
+
+    finally:
+        connection.close()
+
+
+def create_promo_code(code, percent, channel):
+    connection = get_connection()
+
+    try:
+        connection.execute("""
+            INSERT INTO promo_codes (code, discount_percent, channel)
+            VALUES (?, ?, ?)
+        """, (code, percent, channel))
+
+        connection.commit()
+
+    finally:
+        connection.close()

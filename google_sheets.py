@@ -124,66 +124,6 @@ def get_worksheet(
     return worksheet
 
 
-# Synchronize missing records
-def sync_records(
-    worksheet_name,
-    headers,
-    query
-):
-
-    with SYNC_LOCK:
-
-        connection = get_connection()
-
-        try:
-
-            rows = connection.execute(
-                query
-            ).fetchall()
-
-        finally:
-
-            connection.close()
-
-        worksheet = get_worksheet(
-            worksheet_name,
-            headers
-        )
-
-        # Read IDs already present in Google Sheets
-        existing_ids = {
-            str(value).strip()
-            for value in worksheet.col_values(1)[1:]
-            if value
-        }
-
-        new_rows = []
-
-        for row in rows:
-
-            record_id = str(row[0])
-
-            if record_id not in existing_ids:
-
-                values = [
-                    "" if value is None else value
-                    for value in row
-                ]
-
-                new_rows.append(values)
-
-                existing_ids.add(record_id)
-
-        if new_rows:
-
-            worksheet.append_rows(
-                new_rows,
-                value_input_option="RAW"
-            )
-
-        return len(new_rows)
-
-
 # Synchronize marketing touchpoints
 def sync_touchpoints():
 
